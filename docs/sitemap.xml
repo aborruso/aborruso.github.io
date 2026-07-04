@@ -1,32 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://aborruso.github.io/posts/duckdb-intro-csv/index.html</loc>
-    <lastmod>2024-02-22T09:50:05.084Z</lastmod>
+    <loc>https://aborruso.github.io/til/uv_tips/index.html</loc>
+    <lastmod>2025-04-21T14:00:17.226Z</lastmod>
   </url>
   <url>
-    <loc>https://aborruso.github.io/posts/leggere-interrogare-file-parquet/index.html</loc>
-    <lastmod>2024-02-23T14:36:51.914Z</lastmod>
+    <loc>https://aborruso.github.io/til/renderizzare-csv-quarto-observable/index.html</loc>
+    <lastmod>2024-01-14T15:18:51.055Z</lastmod>
   </url>
   <url>
     <loc>https://aborruso.github.io/til/quarto-mescolare-observable-altair/index.html</loc>
     <lastmod>2023-03-12T16:01:23.246Z</lastmod>
   </url>
   <url>
-    <loc>https://aborruso.github.io/posts/beni_immobili_pubblica_amministrazione/index.html</loc>
-    <lastmod>2024-11-04T17:18:49.610Z</lastmod>
-  </url>
-  <url>
-    <loc>https://aborruso.github.io/index.html</loc>
-    <lastmod>2023-03-15T20:47:25.848Z</lastmod>
-  </url>
-  <url>
-    <loc>https://aborruso.github.io/til/un-sito-in-quarto/index.html</loc>
-    <lastmod>2023-03-12T16:01:23.436Z</lastmod>
-  </url>
-  <url>
-    <loc>https://aborruso.github.io/til/nushell-lista-file-piu-vecchi-di/index.html</loc>
-    <lastmod>2023-03-12T16:01:23.546Z</lastmod>
+    <loc>https://aborruso.github.io/til/nushell-installare-supporto-dataframe/index.html</loc>
+    <lastmod>2023-03-12T16:01:23.136Z</lastmod>
   </url>
   <url>
     <loc>https://aborruso.github.io/til/installare-duckdb-spatial/index.html</loc>
@@ -37,79 +25,95 @@
     <lastmod>2025-04-21T14:35:51.636Z</lastmod>
   </url>
   <url>
-    <loc>https://aborruso.github.io/til/duckdb-creare-parquet-csv/index.html</loc>
-    <lastmod>2023-03-12T16:01:22.926Z</lastmod>
-  </url>
-  <url>
-    <loc>https://aborruso.github.io/til.html</loc>
-    <lastmod>2023-08-21T09:04:20.151Z</lastmod>
-  </url>
-  <url>
-    <loc>https://aborruso.github.io/posts/accesso_archivio_nazionale_numeri_civici_e_strade_urbane/index.html</loc>
-    <lastmod>2025-02-12T16:32:19.350Z</lastmod>
-  </url>
-  <url>
-    <loc>https://aborruso.github.io/blog.html</loc>
-    <lastmod>2023-08-21T06:27:42.273Z</lastmod>
-  </url>
-  <url>
-    <loc>https://aborruso.github.io/posts/csv-ventitre-gigabyte-senza-affanno/index.html</loc>
-    <lastmod>2024-02-21T16:00:07.220Z</lastmod>
-  </url>
-  <url>
-    <loc>https://aborruso.github.io/posts/llm-cmd-suggerimenti-ai-a-riga-di-comando/index.html</loc>
-    <lastmod>2024-03-26T19:06:20.114Z</lastmod>
-  </url>
-  <url>
-    <loc>https://aborruso.github.io/posts/tutto-il-pnrr-in-500k/index.html</loc>
-    <lastmod>2025-01-03T15:49:41.495Z</lastmod>
-  </url>
-  <url>
-    <loc>https://aborruso.github.io/til/compilare-qsv/index.html</loc>
-    <lastmod>2024-02-03T11:20:28.306Z</lastmod>
+    <loc>https://aborruso.github.io/til/filtrare-file-elenco-file-esterno/index.html</loc>
+    <lastmod>2023-03-12T16:01:23.086Z</lastmod>
   </url>
   <url>
     <loc>https://aborruso.github.io/til/duckdb-ottimizzazione-performance-import-csv-jsonl-creazione-parquet/index.html</loc>
     <lastmod>2024-09-05T13:55:26.852Z</lastmod>
   </url>
   <url>
-    <loc>https://aborruso.github.io/til/filtrare-file-elenco-file-esterno/index.html</loc>
-    <lastmod>2023-03-12T16:01:23.086Z</lastmod>
+    <loc>https://aborruso.github.io/til/compilare-qsv/index.html</loc>
+    <lastmod>2024-02-03T11:20:28.306Z</lastmod>
   </url>
   <url>
-    <loc>https://aborruso.github.io/til/html-pages-with-quarto/index.html</loc>
-    <lastmod>2024-12-21T15:42:26.084Z</lastmod>
+    <loc>https://aborruso.github.io/posts/tutto-il-pnrr-in-500k/index.html</loc>
+    <lastmod>2025-01-03T15:49:41.495Z</lastmod>
   </url>
   <url>
-    <loc>https://aborruso.github.io/til/nushell-installare-supporto-dataframe/index.html</loc>
-    <lastmod>2023-03-12T16:01:23.136Z</lastmod>
+    <loc>https://aborruso.github.io/posts/miller-si-fa-capire-dagli-agenti-ai/index.html</loc>
+    <lastmod>2026-07-04T20:55:13.010Z</lastmod>
   </url>
   <url>
-    <loc>https://aborruso.github.io/til/quarto-applicare-stili-span/index.html</loc>
-    <lastmod>2023-03-12T16:01:23.576Z</lastmod>
+    <loc>https://aborruso.github.io/posts/leggere-interrogare-file-parquet/index.html</loc>
+    <lastmod>2025-07-15T07:50:28.855Z</lastmod>
   </url>
   <url>
-    <loc>https://aborruso.github.io/til/uv_tips/index.html</loc>
-    <lastmod>2025-04-21T14:00:17.226Z</lastmod>
+    <loc>https://aborruso.github.io/posts/csv-ventitre-gigabyte-senza-affanno/index.html</loc>
+    <lastmod>2024-02-21T16:00:07.220Z</lastmod>
   </url>
   <url>
-    <loc>https://aborruso.github.io/til/fzf_base/index.html</loc>
-    <lastmod>2024-09-18T07:45:36.577Z</lastmod>
+    <loc>https://aborruso.github.io/posts/accesso_archivio_nazionale_numeri_civici_e_strade_urbane/index.html</loc>
+    <lastmod>2025-02-12T16:32:19.350Z</lastmod>
+  </url>
+  <url>
+    <loc>https://aborruso.github.io/index.html</loc>
+    <lastmod>2023-03-15T20:47:25.848Z</lastmod>
+  </url>
+  <url>
+    <loc>https://aborruso.github.io/blog.html</loc>
+    <lastmod>2023-08-21T06:27:42.273Z</lastmod>
   </url>
   <url>
     <loc>https://aborruso.github.io/posts/accedere-google-ai-riga-di-comando/index.html</loc>
     <lastmod>2023-12-18T07:33:23.945Z</lastmod>
   </url>
   <url>
+    <loc>https://aborruso.github.io/posts/beni_immobili_pubblica_amministrazione/index.html</loc>
+    <lastmod>2024-11-04T17:18:49.610Z</lastmod>
+  </url>
+  <url>
+    <loc>https://aborruso.github.io/posts/duckdb-intro-csv/index.html</loc>
+    <lastmod>2025-07-15T07:25:48.956Z</lastmod>
+  </url>
+  <url>
+    <loc>https://aborruso.github.io/posts/llm-cmd-suggerimenti-ai-a-riga-di-comando/index.html</loc>
+    <lastmod>2024-03-26T19:06:20.114Z</lastmod>
+  </url>
+  <url>
+    <loc>https://aborruso.github.io/til.html</loc>
+    <lastmod>2023-08-21T09:04:20.151Z</lastmod>
+  </url>
+  <url>
+    <loc>https://aborruso.github.io/til/duckdb-creare-parquet-csv/index.html</loc>
+    <lastmod>2023-03-12T16:01:22.926Z</lastmod>
+  </url>
+  <url>
+    <loc>https://aborruso.github.io/til/fzf_base/index.html</loc>
+    <lastmod>2024-09-18T07:45:36.577Z</lastmod>
+  </url>
+  <url>
+    <loc>https://aborruso.github.io/til/html-pages-with-quarto/index.html</loc>
+    <lastmod>2024-12-21T15:42:26.084Z</lastmod>
+  </url>
+  <url>
     <loc>https://aborruso.github.io/til/mescolare-r-python-bash/index.html</loc>
     <lastmod>2024-09-05T13:50:09.052Z</lastmod>
   </url>
   <url>
-    <loc>https://aborruso.github.io/til/renderizzare-csv-quarto-observable/index.html</loc>
-    <lastmod>2024-01-14T15:18:51.055Z</lastmod>
+    <loc>https://aborruso.github.io/til/nushell-lista-file-piu-vecchi-di/index.html</loc>
+    <lastmod>2023-03-12T16:01:23.546Z</lastmod>
+  </url>
+  <url>
+    <loc>https://aborruso.github.io/til/quarto-applicare-stili-span/index.html</loc>
+    <lastmod>2023-03-12T16:01:23.576Z</lastmod>
   </url>
   <url>
     <loc>https://aborruso.github.io/til/quarto-renderizzare-tabelle-r/index.html</loc>
     <lastmod>2023-03-12T16:01:23.306Z</lastmod>
+  </url>
+  <url>
+    <loc>https://aborruso.github.io/til/un-sito-in-quarto/index.html</loc>
+    <lastmod>2023-03-12T16:01:23.436Z</lastmod>
   </url>
 </urlset>

@@ -9,8 +9,985 @@
 <link>https://aborruso.github.io/blog.html</link>
 <atom:link href="https://aborruso.github.io/blog.xml" rel="self" type="application/rss+xml"/>
 <description></description>
-<generator>quarto-1.5.56</generator>
-<lastBuildDate>Wed, 05 Feb 2025 23:00:00 GMT</lastBuildDate>
+<generator>quarto-1.7.32</generator>
+<lastBuildDate>Fri, 03 Jul 2026 22:00:00 GMT</lastBuildDate>
+<item>
+  <title>Miller ora si fa capire dagli agenti AI</title>
+  <dc:creator>Andrea Borruso</dc:creator>
+  <link>https://aborruso.github.io/posts/miller-si-fa-capire-dagli-agenti-ai/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<section id="grazie-john" class="level2">
+<h2 class="anchored" data-anchor-id="grazie-john">Grazie, John</h2>
+<p>Prima di tutto il resto: <strong>grazie a <a href="https://github.com/johnkerl">John Kerl</a></strong>, l’autore di <a href="https://miller.readthedocs.io/">Miller</a>. Da anni ci regala uno degli strumenti a riga di comando più belli e utili che esistano per lavorare con CSV, TSV e JSON, e continua a curarlo con una generosità e un’attenzione rare. Quello che leggerete qui sotto è farina del suo sacco: io ho avuto solo la fortuna di lasciare un commento su un <a href="https://github.com/johnkerl/miller/issues/2098"><em>issue</em></a> al momento giusto. Ma andiamo con ordine.</p>
+</section>
+<section id="introduzione" class="level2">
+<h2 class="anchored" data-anchor-id="introduzione">Introduzione</h2>
+<p>Una delle vignette più famose di <a href="https://xkcd.com/1168/">xkcd</a> è quella della bomba da disinnescare ricordandosi a memoria la sintassi di <code>tar</code>. Ne ho già <a href="../../posts/llm-cmd-suggerimenti-ai-a-riga-di-comando/">scritto</a>: oggi un modello di linguaggio ci suggerisce il comando giusto e la bomba non esplode (lo so, non è del tutto vero, ma è per rendere l’idea).</p>
+<p>C’è però un rovescio della medaglia. Quando è un <strong>agente AI</strong> a <em>guidare</em> un programma da riga di comando — non a suggerirti una riga, ma a comporre ed eseguire comandi da solo, in autonomia — succede una cosa fastidiosa: <strong>si può inventare le opzioni</strong>. Chiede un <code>--formato</code> che non esiste, sbaglia il nome di un verbo, allucina un valore.</p>
+<p>Dietro c’è un principio. Un modello di linguaggio è bravissimo a <em>capire</em> cosa gli chiedi, ma inaffidabile quando deve generare i dettagli meccanici: il nome esatto di un’opzione, un valore, la sintassi. Il modo giusto di usarlo, allora, non è chiedere all’AI di produrre lei il risultato, ma di <strong>pilotare lo strumento</strong> che lo calcola: è l’agente a decidere <em>cosa</em> fare, ed è la CLI a eseguirlo in modo esatto. È lo stesso ragionamento che ho seguito costruendo <a href="https://github.com/ondata/opensdmx"><code>opensdmx</code></a>, una CLI per le statistiche ufficiali dove l’AI compone la <em>query</em> e lo strumento restituisce il dato pubblicato — non uno inventato.</p>
+<p>Ma perché questo funzioni, lo strumento deve <strong>lasciarsi guidare</strong>: deve raccontarsi in modo strutturato, invece di costringere l’agente a indovinare leggendo un testo scritto per gli umani (prosa, <code>fmt.Printf</code>). Una CLI progettata così vale doppio: resta comoda per noi e si lascia <em>guidare in modo affidabile</em> dagli agenti, che la usano inventandosi molto meno.</p>
+<p>Miller ha appena affrontato il problema alla radice. Dalla versione <strong>6.20.2</strong> espone la propria “superficie” — verbi, funzioni, opzioni, errori — in modo <strong>strutturato e leggibile da una macchina</strong> (tutto è raccolto nella <a href="https://miller.readthedocs.io/en/latest/ai/">pagina <em>AI features</em></a> della documentazione). E include, come ciliegina, un <strong>server MCP</strong> che lo rende collegabile direttamente ad agenti come Claude Code o Cursor.</p>
+<p>Il bello è che è tutto già dentro il binario. Vediamolo all’opera.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Nota
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Gli esempi qui sotto li ho eseguiti con una build di sviluppo <code>mlr</code> <strong>6.20.0-dev</strong> per Linux, mentre scrivevo il post. Nel frattempo è arrivata la prima release stabile della serie, la <strong><a href="https://github.com/johnkerl/miller/releases/tag/v6.20.2">6.20.2</a></strong> (le 6.20.0 e 6.20.1 sono state ritirate per un errore): tutto ciò che vedi qui sotto è ora disponibile in un binario ufficiale. Nessuna configurazione, nessuna dipendenza: Miller è un singolo file eseguibile.</p>
+<p>Il CSV di prova (<a href="vendite.csv"><code>vendite.csv</code></a>) non è dato reale: l’ho generato con <strong><a href="https://github.com/aborruso/fauxdata"><code>fauxdata</code></a></strong>, una piccola CLI che produce dataset finti — ma verosimili — a partire da uno schema YAML. Il template che ho usato è questo:</p>
+<div class="sourceCode" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode yaml code-with-copy"><code class="sourceCode yaml"><span id="cb1-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">name</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> vendite</span></span>
+<span id="cb1-2"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">rows</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">200</span></span>
+<span id="cb1-3"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">seed</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">42</span></span>
+<span id="cb1-4"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">columns</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span></span>
+<span id="cb1-5"><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">  </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">id_ordine</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">{</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">type</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> int</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">unique</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="ch" style="color: #20794D;
+background-color: null;
+font-style: inherit;">true</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">min</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1000</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">99999</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">}</span></span>
+<span id="cb1-6"><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">  </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">cliente</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">   </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">{</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">type</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> string</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">preset</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> name </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">}</span></span>
+<span id="cb1-7"><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">  </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">citta</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">     </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">{</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">type</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> string</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">preset</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> city </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">}</span></span>
+<span id="cb1-8"><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">  </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">prodotto</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">  </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">{</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">type</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> string</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">values</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">[</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">libro</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> penna</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> quaderno</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> zaino</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> matita</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">]</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">}</span></span>
+<span id="cb1-9"><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">  </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">categoria</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">{</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">type</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> string</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">values</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">[</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">cancelleria</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> accessori</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">]</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">}</span></span>
+<span id="cb1-10"><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">  </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">quantita</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">  </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">{</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">type</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> int</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">min</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">50</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">}</span></span>
+<span id="cb1-11"><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">  </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">prezzo</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">    </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">{</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">type</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> float</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">min</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.0</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">200.0</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">precision</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">}</span></span>
+<span id="cb1-12"><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">  </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">pagato</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">    </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">{</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">type</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> bool </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">}</span></span>
+<span id="cb1-13"><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">  </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">data_ordine</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">{</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">type</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> date</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">min</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"2024-01-01"</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">,</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">:</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"2024-12-31"</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;"> </span><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">}</span></span></code></pre></div>
+<p>Poi è bastato <code>fauxdata generate vendite.yml --validate</code> per avere 200 righe pronte (e validate).</p>
+</div>
+</div>
+</section>
+<section id="il-catalogo-in-json" class="level2">
+<h2 class="anchored" data-anchor-id="il-catalogo-in-json">Il catalogo, in JSON</h2>
+<p>Una delle novità che permettono a un agente AI di “parlare” con Miller è la creazione di un <strong>catalogo in JSON</strong> della sua intera superficie: <strong>verbi, funzioni, keyword e opzioni</strong> (le <em>flag</em>). L’agente legge questo testo strutturato e <em>sa</em> come usare lo strumento. Prima c’era soltanto un ottimo <em>man file</em>: un testo eccellente, ma <strong>non strutturato</strong>, scritto per gli occhi umani — non per una macchina. Ora invece l’agente ingerisce il catalogo e costruisce un modello accurato di Miller. Un solo comando restituisce l’indice di tutto — qui, per brevità, mostro solo un paio di verbi:</p>
+<div class="sourceCode" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">mlr</span> help <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">--as-json</span> <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">--index</span></span></code></pre></div>
+<div class="sourceCode" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb3-1"><span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">[</span></span>
+<span id="cb3-2">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">{</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"kind"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"verb"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"name"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"altkv"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"summary"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Given fields with values of the form a,b,c,d,e,f emits a=b,c=d,e=f pairs."</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">}</span><span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb3-3">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">{</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"kind"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"verb"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"name"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"cat"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span>   <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"summary"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Passes input records directly to output. ..."</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">}</span></span>
+<span id="cb3-4"><span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">]</span></span></code></pre></div>
+<p>E quando serve il dettaglio di un singolo verbo, le opzioni arrivano <strong>strutturate</strong> — con tanto di tipo dell’argomento, che è esattamente la parte che una persona non legge ma su cui una macchina inciampa:</p>
+<div class="sourceCode" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">mlr</span> help verb sort <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">--as-json</span></span></code></pre></div>
+<div class="sourceCode" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb5-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">{</span></span>
+<span id="cb5-2">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"name"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"sort"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb5-3">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"options"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">[</span></span>
+<span id="cb5-4">    <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">{</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"flag"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"-f"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"arg"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"{a,b,c}"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"type"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"csv-list"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb5-5">      <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"desc"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Lexical ascending sort on the specified field names."</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">}</span></span>
+<span id="cb5-6">  <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">]</span></span>
+<span id="cb5-7"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">}</span></span></code></pre></div>
+</section>
+<section id="descrivimi-il-dato-per-non-inventarselo" class="level2">
+<h2 class="anchored" data-anchor-id="descrivimi-il-dato-per-non-inventarselo">“Descrivimi il dato”, per non inventarselo</h2>
+<p>L’altro modo in cui gli agenti allucinano è sui <strong>valori</strong>. Il nuovo verbo <code>describe</code> profila l’input in una passata e dice all’agente com’è fatto davvero: nomi dei campi, tipi, cardinalità, e — dettaglio prezioso — l’<strong>insieme dei valori</strong> effettivamente presenti.</p>
+<p>Sul <code>vendite.csv</code> generato poco fa:</p>
+<div class="sourceCode" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">mlr</span> <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">--icsv</span> <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">--ojson</span> describe vendite.csv</span></code></pre></div>
+<div class="sourceCode" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb7-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">{</span></span>
+<span id="cb7-2">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"field_name"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"prodotto"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb7-3">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"types"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">{</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"string"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">200</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">},</span></span>
+<span id="cb7-4">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"count"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">200</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb7-5">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"null_count"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb7-6">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"distinct_count"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb7-7">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"min"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"libro"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb7-8">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"max"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"zaino"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb7-9">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"values"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">[</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"libro"</span><span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">,</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"quaderno"</span><span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">,</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"penna"</span><span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">,</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"matita"</span><span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">,</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"zaino"</span><span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">]</span></span>
+<span id="cb7-10"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">}</span></span></code></pre></div>
+<p>L’agente ora <em>sa</em> che <code>prodotto</code> può valere solo uno di quei cinque: non se lo deve immaginare.</p>
+</section>
+<section id="quale-verbo-mi-serve" class="level2">
+<h2 class="anchored" data-anchor-id="quale-verbo-mi-serve">“Quale verbo mi serve?”</h2>
+<p>Miller ha da sempre una ricerca nell’<em>help</em>. La novità <em>agent-friendly</em> è esporla come <strong><em>router</em></strong>: gli dici in linguaggio naturale cosa vuoi fare, ti risponde con i verbi giusti, ordinati per punteggio.</p>
+<div class="sourceCode" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">mlr</span> which <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"join two files on a key"</span></span></code></pre></div>
+<div class="sourceCode" id="cb9" style="background: #f1f3f5;"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb9-1"><span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">[</span></span>
+<span id="cb9-2">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">{</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"kind"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"verb"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"name"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"join"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"score"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">25</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb9-3">    <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"summary"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Joins records from specified left file name with records ..."</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">}</span></span>
+<span id="cb9-4"><span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">]</span></span></code></pre></div>
+</section>
+<section id="validare-prima-di-eseguire" class="level2">
+<h2 class="anchored" data-anchor-id="validare-prima-di-eseguire">Validare prima di eseguire</h2>
+<p>Prima di spendere un’intera passata sull’input, l’agente può chiedere a Miller se un’espressione del suo linguaggio (il DSL di <code>put</code>/<code>filter</code>) è valida:</p>
+<div class="sourceCode" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">mlr</span> put <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">--explain</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'$z = $x + $y'</span></span>
+<span id="cb10-2"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># mlr put: DSL expression is valid.</span></span></code></pre></div>
+</section>
+<section id="errori-strutturati-con-forse-intendevi" class="level2">
+<h2 class="anchored" data-anchor-id="errori-strutturati-con-forse-intendevi">Errori strutturati, con “forse intendevi”</h2>
+<p>E quando qualcosa va storto, l’errore non è più una frase da interpretare, ma un oggetto su cui <strong>ramificare</strong>. Sbaglio di proposito il verbo, scrivo <code>sortt</code>:</p>
+<div class="sourceCode" id="cb11" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">mlr</span> <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">--errors-json</span> <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">--icsv</span> sortt <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-f</span> prezzo vendite.csv</span></code></pre></div>
+<div class="sourceCode" id="cb12" style="background: #f1f3f5;"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb12-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">{</span></span>
+<span id="cb12-2">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"error"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"mlr: verb </span><span class="ch" style="color: #20794D;
+background-color: null;
+font-style: inherit;">\"</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">sortt</span><span class="ch" style="color: #20794D;
+background-color: null;
+font-style: inherit;">\"</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> not found. ..."</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb12-3">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"kind"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"unknown-verb"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb12-4">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"token"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"sortt"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb12-5">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">"did_you_mean"</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">:</span> <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">[</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"sort"</span><span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">]</span></span>
+<span id="cb12-6"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">}</span></span></code></pre></div>
+<p>Quel <code>did_you_mean: ["sort"]</code> chiude il cerchio dell’auto-correzione: da vicolo cieco a recupero in un passo.</p>
+</section>
+<section id="una-parola-sulla-sicurezza" class="level2">
+<h2 class="anchored" data-anchor-id="una-parola-sulla-sicurezza">Una parola sulla sicurezza</h2>
+<p>Far <em>eseguire</em> comandi a un agente richiede prudenza: un agente che compone pipeline da solo potrebbe, per errore o per un input malevolo, lanciare comandi di sistema non voluti. Miller lo ha previsto: con <code>--no-shell</code> disabilita l’esecuzione di comandi esterni dal DSL, così una pipeline costruita da un agente resta nella sua sabbiera.</p>
+<div class="sourceCode" id="cb13" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">mlr</span> <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">--no-shell</span> <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-n</span> put <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'end{print system("hostname")}'</span></span>
+<span id="cb13-2"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># (error)   ← system() bloccato</span></span></code></pre></div>
+</section>
+<section id="il-pezzo-forte-il-server-mcp" class="level2">
+<h2 class="anchored" data-anchor-id="il-pezzo-forte-il-server-mcp">Il pezzo forte: il server MCP</h2>
+<p>Tutto quanto sopra è impacchettato in un <strong>server MCP</strong> (<a href="https://miller.readthedocs.io/en/latest/mcp-server/">Model Context Protocol</a>), lo standard con cui agenti come Claude Code e Cursor si collegano a strumenti esterni. Registrarlo è una riga:</p>
+<div class="sourceCode" id="cb14" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">claude</span> mcp add miller <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">--</span> mlr mcp</span></code></pre></div>
+<p>Da quel momento l’agente ha cinque strumenti pronti — <code>list_capabilities</code>, <code>which</code>, <code>validate_dsl</code>, <code>describe_data</code>, <code>run</code> — e soprattutto un <strong><em>playbook</em></strong> che gli insegna <em>il ciclo</em>: <strong>scopri → vincola → valida → esegui</strong>. Non solo la superficie dello strumento, ma il <em>metodo</em> per usarlo bene. E i valori di <em>default</em> del server sono sensati: gira con la <em>shell</em> disabilitata e gli errori in JSON.</p>
+<p>L’ho registrato sul mio Miller locale e si è collegato al primo colpo:</p>
+<pre><code>miller: mlr mcp - ✔ Connected</code></pre>
+<p>E così puoi “chattare” con Miller da un qualsiasi client MCP — Claude, OpenCode, ChatGPT e così via — e chiedergli in linguaggio naturale di esplorare, filtrare e trasformare i tuoi dati.</p>
+<div class="quarto-video ratio ratio-16x9"><iframe data-external="1" src="https://www.youtube.com/embed/AvLD79zUxxw" title="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen=""></iframe></div>
+</section>
+<section id="il-mio-minuscolo-contributo" class="level2">
+<h2 class="anchored" data-anchor-id="il-mio-minuscolo-contributo">Il mio (minuscolo) contributo</h2>
+<p>E qui la nota citata all’inizio. L’architettura di tutto questo è di John: l’aveva già disegnata nell’<a href="https://github.com/johnkerl/miller/issues/2098">issue #2098</a> — il catalogo JSON come fondamento, gli errori strutturati, il <code>describe</code>, perfino il server MCP. Io ho lasciato un commento “dall’altra parte del banco”, raccontando qualche lezione imparata costruendo <a href="https://github.com/ondata/opensdmx"><code>opensdmx</code></a>, una CLI pensata proprio per essere guidata da un agente.</p>
+<p>Un po’ di quelle idee sono finite nel piano (<a href="https://github.com/johnkerl/miller/pull/2103">PR #2103</a>, che è di sola documentazione): emettere l’<em>insieme dei valori validi</em> e non solo la forma dell’argomento; l’indice <code>name + summary</code> in una sola chiamata; il <code>did_you_mean</code> risolto sul catalogo; gli <code>hint</code> scritti come <strong>comandi copia-incollabili</strong> e non come frasi. Nulla di incredibile e non noto a John, e diverse erano rifiniture di cose che Miller <em>già</em> aveva. Ma John le ha accolte con la sua solita gentilezza: un buon promemoria del fatto che, nell’<em>open source</em>, a volte basta esserci al momento giusto e condividere ciò che si è imparato.</p>
+</section>
+<section id="note-conclusive" class="level2">
+<h2 class="anchored" data-anchor-id="note-conclusive">Note conclusive</h2>
+<p>Mi piace questa direzione perché è la stessa che inseguo con i dati aperti e con i <em>tool</em> che stiamo costruendo in questi mesi in onData: <strong>allargare la platea</strong> di chi può fare le cose. Uno strumento che si lascia guidare bene da un agente è uno strumento che diventa accessibile a chi l’agente lo usa — cioè, sempre di più, a molte persone. E che lo fa senza rinunciare al rigore: le allucinazioni non spariscono del tutto — qualcuna resterà sempre possibile — ma diventano molto, molto più rare: molti meno valori inventati, molte meno opzioni allucinate, ed errori che spiegano come rimediare.</p>
+<p>E allora: se non hai mai usato Miller, è arrivato il momento di provarlo. Se lo usi già, aggiornalo e collegalo al tuo agente preferito.</p>
+<p>Miller era già un gioiello. Ora si integra alla perfezione anche nel mondo degli agenti.</p>
+<p>Grazie ancora, John. 🙏</p>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Torna in cima</a> ]]></description>
+  <category>cli</category>
+  <category>ai</category>
+  <category>csv</category>
+  <guid>https://aborruso.github.io/posts/miller-si-fa-capire-dagli-agenti-ai/</guid>
+  <pubDate>Fri, 03 Jul 2026 22:00:00 GMT</pubDate>
+  <media:content url="https://aborruso.github.io/posts/miller-si-fa-capire-dagli-agenti-ai/cover.png" medium="image" type="image/png" height="76" width="144"/>
+</item>
 <item>
   <title>Pubblicati i dati dell’Archivio Nazionale dei Numeri Civici e delle Strade Urbane</title>
   <dc:creator>Andrea Borruso</dc:creator>
@@ -816,9 +1793,6 @@ font-style: inherit;">BY</span> REGIONE;</span></code></pre></div>
 <li><a href="https://shell.duckdb.org/#queries=v0,ATTACH-'https%3A%2F%2Fraw.githubusercontent.com%2Fondata%2Fitalian%20public%20sector%20pnrr%20data%20guide%2Frefs%2Fheads%2Fmain%2Fdata%2Fitalia%20domani%2Fparquet%2Fpnrr.db'-as-pnrr-(READ_ONLY)~%0D%0A%0D%0APIVOT-(%0D%0A--SELECT%0D%0A----loc.%22Descrizione-Regione%22-AS-Regione%2C%0D%0A----p.Missione%0D%0A--FROM%0D%0A----%22pnrr%22.%22PNRR_Progetti%22-p%0D%0A----LEFT-JOIN-(%0D%0A------SELECT%0D%0A--------DISTINCT-CUP%2C%0D%0A--------%22CODICE-Locale-Progetto%22%2C%0D%0A--------%22Descrizione-Regione%22%0D%0A------FROM%0D%0A--------%22pnrr%22.%22PNRR_Localizzazione%22%0D%0A----)-loc-ON-p.CUP-%3D-loc.CUP%0D%0A----AND-p.%22Codice-Locale-Progetto%22-%3D-loc.%22CODICE-Locale-Progetto%22%0D%0A)-ON-Missione-ORDER-BY-REGIONE~">DuckDB shell</a>;</li>
 <li><a href="https://sql-workbench.com/#queries=v0,ATTACH-'https%3A%2F%2Fraw.githubusercontent.com%2Fondata%2Fitalian%20public%20sector%20pnrr%20data%20guide%2Frefs%2Fheads%2Fmain%2Fdata%2Fitalia%20domani%2Fparquet%2Fpnrr.db'-as-pnrr-(READ_ONLY)~,PIVOT-(--SELECT--loc.%22Descrizione-Regione%22-AS-Regione%2C--p.Missione--FROM--%22pnrr%22.%22PNRR_Progetti%22-p--LEFT-JOIN-(--SELECT--DISTINCT-CUP%2C--%22CODICE-Locale-Progetto%22%2C--%22Descrizione-Regione%22--FROM--%22pnrr%22.%22PNRR_Localizzazione%22--)-loc-ON-p.CUP-%3D-loc.CUP--AND-p.%22Codice-Locale-Progetto%22-%3D-loc.%22CODICE-Locale-Progetto%22-)-ON-Missione-ORDER-BY-REGIONE~">SQL Workbench</a>.</li>
 </ul>
-<div>
-
-</div>
 <div class="quarto-layout-panel" data-layout-ncol="2">
 <div class="quarto-layout-row">
 <div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: flex-start;">
@@ -1176,7 +2150,7 @@ font-style: inherit;">\;</span></span></code></pre></div>
 Lista&nbsp;1: esempio di unione di più file <code>CSV</code> a partire da una cartella che li contiene.
 </figcaption>
 <div aria-describedby="lst-duckdb-merge-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="sourceCode" id="lst-duckdb-merge" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="lst-duckdb-merge-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -1201,7 +2175,7 @@ font-style: inherit;">&gt;</span>output.csv</span></code></pre></div>
 </blockquote>
 <p>In assenza dell’informazione si può provare a estrarre l’<em>encoding</em> facendo inferenza dai dati. Io in questi casi uso l’ottimo <a href="https://github.com/chardet/chardet"><code>chardet</code></a>, che per questi file ha dato come risultato la codifica <a href="https://www.wikiwand.com/it/articles/Windows-1252"><code>Windows-1252</code></a>.</p>
 <p>Mappata la codifica di input li ho convertiti in <code>UTF-8</code> con <code>iconv</code>:</p>
-<div class="sourceCode" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><span class="fu" style="color: #4758AB;
+<div class="sourceCode" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">mkdir</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -1212,7 +2186,7 @@ background-color: null;
 font-style: inherit;">${folder}</span><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">/data/raw/utf8"</span></span>
-<span id="cb6-2"><span class="bu" style="color: null;
+<span id="cb7-2"><span class="bu" style="color: null;
 background-color: null;
 font-style: inherit;">cd</span> <span class="st" style="color: #20794D;
 background-color: null;
@@ -1221,7 +2195,7 @@ background-color: null;
 font-style: inherit;">${folder}</span><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">/data/raw"</span></span>
-<span id="cb6-3"><span class="fu" style="color: #4758AB;
+<span id="cb7-3"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">find</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -1245,12 +2219,12 @@ font-style: inherit;">'utf8/{}'</span> <span class="dt" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">\;</span></span></code></pre></div>
 <div class="cell">
-<div class="sourceCode cell-code hidden" id="cb7" data-startfrom="160" data-source-offset="-0" style="background: #f1f3f5;"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 159;"><span id="cb7-160">r<span class="op" style="color: #5E5E5E;
+<div class="sourceCode cell-code hidden" id="cb8" data-startfrom="160" data-source-offset="-0" style="background: #f1f3f5;"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 159;"><span id="cb8-160">r<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">2830855</span></span>
-<span id="cb7-161">r_ita<span class="op" style="color: #5E5E5E;
+<span id="cb8-161">r_ita<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">=</span>r<span class="op" style="color: #5E5E5E;
 background-color: null;
@@ -1261,12 +2235,12 @@ background-color: null;
 font-style: inherit;">'it-IT'</span>)<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">;</span></span>
-<span id="cb7-162">c<span class="op" style="color: #5E5E5E;
+<span id="cb8-162">c<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">51</span></span>
-<span id="cb7-163">c_ita<span class="op" style="color: #5E5E5E;
+<span id="cb8-163">c_ita<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">=</span>c<span class="op" style="color: #5E5E5E;
 background-color: null;
@@ -1277,7 +2251,7 @@ background-color: null;
 font-style: inherit;">'it-IT'</span>)<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">;</span></span>
-<span id="cb7-164">celle<span class="op" style="color: #5E5E5E;
+<span id="cb8-164">celle<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">=</span>(r<span class="op" style="color: #5E5E5E;
 background-color: null;
@@ -1328,7 +2302,7 @@ font-style: inherit;">;</span></span></code></pre></div>
 </div>
 <p>Con la conversione di <em>encoding</em> fatta, si può lanciare il comando visibile in Lista&nbsp;1 e ottenere il file <code>output.csv</code> con tutti i dati “uniti”.<br> Ma sono <span><span id="ojs-element-id-1"></span></span> righe per <span><span id="ojs-element-id-2"></span></span> colonne, ovvero <span><span id="ojs-element-id-3"></span></span> di celle ed è meglio <strong>comprimere</strong> l’<em>output</em>, così come <a href="../../posts/duckdb-intro-csv/index.html#compressione-dei-file-csv">consigliato qui</a>.</p>
 <p>Si può modificare il comando di Lista&nbsp;1 in questo modo:</p>
-<div class="sourceCode" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb9" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -1339,7 +2313,7 @@ background-color: null;
 font-style: inherit;">${folder}</span><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">/data/raw/utf8/*.csv'))</span></span>
-<span id="cb8-2"><span class="st" style="color: #20794D;
+<span id="cb9-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">TO 'beni_immobili_pubblici.csv.gz'"</span></span></code></pre></div>
 <p>In 20 secondi si ottiene un file <code>CSV</code> compresso di circa <strong>68</strong> MB. Non è un formato comodo per rapide elaborazioni, ma con gli strumenti giusti può sempre sorprendere.<br> Il <a href="https://duckdb.org/docs/guides/meta/summarize"><code>summarize</code></a> di duckdb viene eseguito ad esempio in <strong>2 secondi</strong>, con una comodissima sintesi su <strong><span><span id="ojs-element-id-4"></span></span></strong> di <strong>celle</strong>. Il file <code>csv.gz</code> di <em>output</em> è <a href="https://github.com/aborruso/beni_immobili_pubblica_amministrazione/raw/main/data/beni_immobili_pubblici.csv.gz?download=">disponibile qui</a>.</p>
@@ -1356,45 +2330,45 @@ Figura&nbsp;2: esempio di <em>output</em> del comando <code>summarize</code> duc
 <p>Per altri tipi di <em>query</em>, i tempi sarebbero molto più lunghi.</p>
 <p>Se si vuole conciliare un’<strong>ottima compressione</strong>, con una <strong>grande</strong> <strong>velocità</strong> di interrogazione e <strong>analisi</strong> dei dati, si può scegliere come formato di output il <strong><a href="../../posts/duckdb-intro-csv/index.html#parquet"><code>Parquet</code></a></strong>.</p>
 <p>Il comando per creare un file in questo formato è molto simile a quello per il <code>CSV</code>:</p>
-<div class="sourceCode" id="cb9" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"COPY (</span></span>
-<span id="cb9-2"><span class="st" style="color: #20794D;
+<span id="cb10-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  SELECT</span></span>
-<span id="cb9-3"><span class="st" style="color: #20794D;
+<span id="cb10-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    *</span></span>
-<span id="cb9-4"><span class="st" style="color: #20794D;
+<span id="cb10-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  FROM</span></span>
-<span id="cb9-5"><span class="st" style="color: #20794D;
+<span id="cb10-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    read_csv_auto('</span><span class="va" style="color: #111111;
 background-color: null;
 font-style: inherit;">${folder}</span><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">/data/raw/utf8/*.csv')</span></span>
-<span id="cb9-6"><span class="st" style="color: #20794D;
+<span id="cb10-6"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">) TO 'beni_immobili_pubblici.parquet'</span></span>
-<span id="cb9-7"><span class="st" style="color: #20794D;
+<span id="cb10-7"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">(</span></span>
-<span id="cb9-8"><span class="st" style="color: #20794D;
+<span id="cb10-8"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  FORMAT PARQUET,</span></span>
-<span id="cb9-9"><span class="st" style="color: #20794D;
+<span id="cb10-9"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  COMPRESSION 'zstd',</span></span>
-<span id="cb9-10"><span class="st" style="color: #20794D;
+<span id="cb10-10"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  ROW_GROUP_SIZE 100_000</span></span>
-<span id="cb9-11"><span class="st" style="color: #20794D;
+<span id="cb10-11"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">)"</span></span></code></pre></div>
 <p>In circa 25 secondi si ha in output un file <code>Parquet</code> di circa <strong>55</strong> MB, che si può interrogare molto rapidamente con tanti strumenti ed essenzialmente da tutti i linguaggi di programmazione; su questo Davide Taibi e io abbiamo scritto <a href="../../posts/leggere-interrogare-file-parquet/index.html">un articolo di approfondimento</a>.</p>
@@ -1427,81 +2401,81 @@ Nota bene
 Lista&nbsp;2: comando finale per creare al meglio il file <code>Parquet</code>.
 </figcaption>
 <div aria-describedby="lst-duckdb-parquet-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="sourceCode" id="lst-duckdb-parquet" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="lst-duckdb-parquet-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb11" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"COPY (</span></span>
-<span id="lst-duckdb-parquet-2"><span class="st" style="color: #20794D;
+<span id="cb11-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  SELECT</span></span>
-<span id="lst-duckdb-parquet-3"><span class="st" style="color: #20794D;
+<span id="cb11-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    * REPLACE (regexp_replace(filename, '^.+/', '') AS filename)</span></span>
-<span id="lst-duckdb-parquet-4"><span class="st" style="color: #20794D;
+<span id="cb11-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  FROM</span></span>
-<span id="lst-duckdb-parquet-5"><span class="st" style="color: #20794D;
+<span id="cb11-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    read_csv_auto(</span></span>
-<span id="lst-duckdb-parquet-6"><span class="st" style="color: #20794D;
+<span id="cb11-6"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      '</span><span class="va" style="color: #111111;
 background-color: null;
 font-style: inherit;">${folder}</span><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">/data/raw/utf8/*.csv',</span></span>
-<span id="lst-duckdb-parquet-7"><span class="st" style="color: #20794D;
+<span id="cb11-7"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      filename = TRUE,</span></span>
-<span id="lst-duckdb-parquet-8"><span class="st" style="color: #20794D;
+<span id="cb11-8"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      types = { 'id_bene': 'VARCHAR',</span></span>
-<span id="lst-duckdb-parquet-9"><span class="st" style="color: #20794D;
+<span id="cb11-9"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'id_compendio': 'VARCHAR',</span></span>
-<span id="lst-duckdb-parquet-10"><span class="st" style="color: #20794D;
+<span id="cb11-10"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'latitudine': 'FLOAT',</span></span>
-<span id="lst-duckdb-parquet-11"><span class="st" style="color: #20794D;
+<span id="cb11-11"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'longitudine': 'FLOAT',</span></span>
-<span id="lst-duckdb-parquet-12"><span class="st" style="color: #20794D;
+<span id="cb11-12"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'superficie_mq': 'FLOAT',</span></span>
-<span id="lst-duckdb-parquet-13"><span class="st" style="color: #20794D;
+<span id="cb11-13"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'cubatura_mc': 'FLOAT',</span></span>
-<span id="lst-duckdb-parquet-14"><span class="st" style="color: #20794D;
+<span id="cb11-14"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'sup_aree_pertinenziali_mq': 'FLOAT',</span></span>
-<span id="lst-duckdb-parquet-15"><span class="st" style="color: #20794D;
+<span id="cb11-15"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'superficie_di_riferimento_mq': 'FLOAT' },</span></span>
-<span id="lst-duckdb-parquet-16"><span class="st" style="color: #20794D;
+<span id="cb11-16"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      normalize_names = TRUE,</span></span>
-<span id="lst-duckdb-parquet-17"><span class="st" style="color: #20794D;
+<span id="cb11-17"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      decimal_separator = ','</span></span>
-<span id="lst-duckdb-parquet-18"><span class="st" style="color: #20794D;
+<span id="cb11-18"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    )</span></span>
-<span id="lst-duckdb-parquet-19"><span class="st" style="color: #20794D;
+<span id="cb11-19"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">) TO 'beni_immobili_pubblici.parquet' (</span></span>
-<span id="lst-duckdb-parquet-20"><span class="st" style="color: #20794D;
+<span id="cb11-20"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  FORMAT PARQUET,</span></span>
-<span id="lst-duckdb-parquet-21"><span class="st" style="color: #20794D;
+<span id="cb11-21"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  COMPRESSION 'zstd',</span></span>
-<span id="lst-duckdb-parquet-22"><span class="st" style="color: #20794D;
+<span id="cb11-22"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  ROW_GROUP_SIZE 100_000</span></span>
-<span id="lst-duckdb-parquet-23"><span class="st" style="color: #20794D;
+<span id="cb11-23"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">)"</span></span></code></pre></div>
 </div>
@@ -1515,62 +2489,62 @@ font-style: inherit;">)"</span></span></code></pre></div>
 <p>Il 99% dei dati è associato a una coppia di coordinate geografiche, con le colonne <code>latitudine</code> e <code>longitudine</code>. Non entro qui nel merito sulla qualità (tutta da verificare) di questi dati, ma voglio mostrare come può esser comodo anche in questo caso <strong>duckdb</strong>.<br> Questa applicazione ha infatti anche l’<a href="https://duckdb.org/docs/extensions/spatial.html">estensione spaziale</a> ed è quindi possibile fare delle interrogazioni geografiche.</p>
 <p><strong>Quanti</strong> sono ad esempio i <strong>beni</strong> immobili che ricadono in <strong>provincia</strong> di <strong>Bergamo</strong>?</p>
 <p>Con questa banca dati c’è un modo “tradizionale” per farlo, perché è presente la colonna <code>provincia_del_bene</code> e basta fare una <em>query</em> come quella di sotto, per sapere in 0,1 secondi che sono 39.154:</p>
-<div class="sourceCode" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb12" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"SELECT count(*) conteggio</span></span>
-<span id="cb10-2"><span class="st" style="color: #20794D;
+<span id="cb12-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">FROM read_parquet('beni_immobili_pubblici.parquet')</span></span>
-<span id="cb10-3"><span class="st" style="color: #20794D;
+<span id="cb12-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">WHERE provincia_del_bene = 'BERGAMO'"</span></span></code></pre></div>
 <p>Ma immaginiamo di non avere la colonna <code>provincia_del_bene</code> e avere soltanto le coordinate dei beni e il poligono che rappresenta la provincia di Bergamo.<br> Questo poligono si può ottenere in formato <code>geojson</code> dal comodo <a href="https://confini-amministrativi.it/"><strong>confini-amministrativi.it</strong></a> e ha questo URL:<br> <a href="https://confini-amministrativi.it/api/v2/it/20240101/unita-territoriali-sovracomunali/16.geo.json" class="uri">https://confini-amministrativi.it/api/v2/it/20240101/unita-territoriali-sovracomunali/16.geo.json</a></p>
 <p>Voglio arricchire il risultato e <strong>conteggiare</strong> i <strong>beni</strong> <strong>per</strong> <strong>epoca</strong> di <strong>costruzione</strong> e <strong>suddividerli</strong> per <strong>utilizzo</strong> del bene. La <em>query</em> spaziale che in pochi secondi restituisce il risultato è la seguente:</p>
-<div class="sourceCode" id="cb11" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb13" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"PIVOT (</span></span>
-<span id="cb11-2"><span class="st" style="color: #20794D;
+<span id="cb13-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  SELECT</span></span>
-<span id="cb11-3"><span class="st" style="color: #20794D;
+<span id="cb13-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    id_bene,</span></span>
-<span id="cb11-4"><span class="st" style="color: #20794D;
+<span id="cb13-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    epoca_costruzione,</span></span>
-<span id="cb11-5"><span class="st" style="color: #20794D;
+<span id="cb13-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    utilizzo_del_bene</span></span>
-<span id="cb11-6"><span class="st" style="color: #20794D;
+<span id="cb13-6"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  FROM</span></span>
-<span id="cb11-7"><span class="st" style="color: #20794D;
+<span id="cb13-7"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    'beni_immobili_pubblici.parquet' AS immobili</span></span>
-<span id="cb11-8"><span class="st" style="color: #20794D;
+<span id="cb13-8"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    JOIN ST_READ(</span></span>
-<span id="cb11-9"><span class="st" style="color: #20794D;
+<span id="cb13-9"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'https://confini-amministrativi.it/api/v2/it/20240101/unita-territoriali-sovracomunali/16.geo.json'</span></span>
-<span id="cb11-10"><span class="st" style="color: #20794D;
+<span id="cb13-10"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    ) AS bergamo ON ST_Within(ST_POINT(longitudine, latitudine), bergamo.geom)</span></span>
-<span id="cb11-11"><span class="st" style="color: #20794D;
+<span id="cb13-11"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">) ON utilizzo_del_bene USING COUNT(id_bene)</span></span>
-<span id="cb11-12"><span class="st" style="color: #20794D;
+<span id="cb13-12"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">GROUP BY epoca_costruzione</span></span>
-<span id="cb11-13"><span class="st" style="color: #20794D;
+<span id="cb13-13"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">ORDER BY epoca_costruzione"</span></span></code></pre></div>
 <p>A partire da un sottoinsieme di colonne - <code>id_bene</code>, <code>epoca_costruzione</code> e <code>utilizzo_del_bene</code> - viene creata una <a href="https://duckdb.org/docs/sql/statements/pivot.html">tabella pivot</a> (vedi Tabella&nbsp;1). Questa organizza i dati in modo che ogni tipologia di utilizzo dei beni (<code>utilizzo_del_bene</code>) diventi una colonna separata. Le celle della tabella mostrano il numero di beni per ciascuna combinazione di epoca di costruzione (<code>epoca_costruzione</code>) e utilizzo, utilizzando la funzione di aggregazione <code>COUNT(id_bene)</code>. Infine, i risultati vengono raggruppati per epoca di costruzione e ordinati in base a questa colonna.</p>
@@ -1701,42 +2675,42 @@ Tabella&nbsp;1: numero di beni immobili pubblici per epoca di costruzione e util
 </div>
 <p>È un esempio di base, in cui è evidente come è possibile <strong>combinare</strong> <strong>dati</strong> <strong>geografici</strong> e <strong>non</strong>, in modo molto semplice e veloce, anche da <strong>fonti</strong> <strong>remote</strong> da raggiungere in <code>HTTP</code>.</p>
 <p>Nel contesto “spaziale” può essere utile creare un file in formato geografico, da usare su un sistema GIS.<br> Ad esempio per creare un file in <a href="https://github.com/flatgeobuf/flatgeobuf">formato <code>FlatGeobuf</code></a>, progettato per memorizzare dati geografici in modo efficiente e compatto, si può usare una sintassi simile a quella vista sopra:</p>
-<div class="sourceCode" id="cb12" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb14" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"COPY (</span></span>
-<span id="cb12-2"><span class="st" style="color: #20794D;
+<span id="cb14-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  SELECT</span></span>
-<span id="cb12-3"><span class="st" style="color: #20794D;
+<span id="cb14-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    *,</span></span>
-<span id="cb12-4"><span class="st" style="color: #20794D;
+<span id="cb14-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    ST_POINT(longitudine, latitudine) geom</span></span>
-<span id="cb12-5"><span class="st" style="color: #20794D;
+<span id="cb14-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  FROM</span></span>
-<span id="cb12-6"><span class="st" style="color: #20794D;
+<span id="cb14-6"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    'beni_immobili_pubblici.parquet'</span></span>
-<span id="cb12-7"><span class="st" style="color: #20794D;
+<span id="cb14-7"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  WHERE</span></span>
-<span id="cb12-8"><span class="st" style="color: #20794D;
+<span id="cb14-8"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    longitudine IS NOT NULL</span></span>
-<span id="cb12-9"><span class="st" style="color: #20794D;
+<span id="cb14-9"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    OR latitudine IS NOT NULL</span></span>
-<span id="cb12-10"><span class="st" style="color: #20794D;
+<span id="cb14-10"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">) TO 'output.fgb' WITH (FORMAT GDAL, DRIVER 'FlatGeobuf', SRS 'EPSG:4326')"</span></span></code></pre></div>
 <p>Il formato <code>parquet</code> ha anche la sua versione geografica, il <a href="https://geoparquet.org/"><code>GeoParquet</code></a>, molto compresso e molto veloce da interrogare. Per crearlo non si può ancora usare <code>duckdb</code>, ma si può usare il comando <a href="https://gdal.org/en/latest/programs/ogr2ogr.html"><code>ogr2ogr</code></a> di <code>GDAL</code>:</p>
-<div class="sourceCode" id="cb13" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb15" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">ogr2ogr</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -1799,136 +2773,136 @@ Figura&nbsp;3: file <code>GeoParquet</code> visualizzato in QGIS
 <ul class="nav nav-tabs"><li class="nav-item"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" aria-controls="tabset-1-1" aria-selected="true">Versione 1.1.0</a></li><li class="nav-item"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" aria-controls="tabset-1-2" aria-selected="false">Versione 1.0.0</a></li></ul>
 <div class="tab-content">
 <div id="tabset-1-1" class="tab-pane active" aria-labelledby="tabset-1-1-tab">
-<div class="sourceCode" id="cb14" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb16" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"COPY (</span></span>
-<span id="cb14-2"><span class="st" style="color: #20794D;
+<span id="cb16-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  SELECT</span></span>
-<span id="cb14-3"><span class="st" style="color: #20794D;
+<span id="cb16-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    * REPLACE (regexp_replace(filename, '^.+/', '') AS filename)</span></span>
-<span id="cb14-4"><span class="st" style="color: #20794D;
+<span id="cb16-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  FROM</span></span>
-<span id="cb14-5"><span class="st" style="color: #20794D;
+<span id="cb16-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    read_csv_auto(</span></span>
-<span id="cb14-6"><span class="st" style="color: #20794D;
+<span id="cb16-6"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      '</span><span class="va" style="color: #111111;
 background-color: null;
 font-style: inherit;">${folder}</span><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">/data/raw/utf8/*.csv',</span></span>
-<span id="cb14-7"><span class="st" style="color: #20794D;
+<span id="cb16-7"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      filename = TRUE,</span></span>
-<span id="cb14-8"><span class="st" style="color: #20794D;
+<span id="cb16-8"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      normalize_names = TRUE,</span></span>
-<span id="cb14-9"><span class="st" style="color: #20794D;
+<span id="cb16-9"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      decimal_separator = ','</span></span>
-<span id="cb14-10"><span class="st" style="color: #20794D;
+<span id="cb16-10"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    )</span></span>
-<span id="cb14-11"><span class="st" style="color: #20794D;
+<span id="cb16-11"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">) TO 'beni_immobili_pubblici.parquet' (</span></span>
-<span id="cb14-12"><span class="st" style="color: #20794D;
+<span id="cb16-12"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  FORMAT PARQUET,</span></span>
-<span id="cb14-13"><span class="st" style="color: #20794D;
+<span id="cb16-13"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  COMPRESSION 'zstd',</span></span>
-<span id="cb14-14"><span class="st" style="color: #20794D;
+<span id="cb16-14"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  ROW_GROUP_SIZE 100_000</span></span>
-<span id="cb14-15"><span class="st" style="color: #20794D;
+<span id="cb16-15"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">)"</span></span></code></pre></div>
 </div>
 <div id="tabset-1-2" class="tab-pane" aria-labelledby="tabset-1-2-tab">
-<div class="sourceCode" id="cb15" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb17" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"COPY (</span></span>
-<span id="cb15-2"><span class="st" style="color: #20794D;
+<span id="cb17-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  SELECT</span></span>
-<span id="cb15-3"><span class="st" style="color: #20794D;
+<span id="cb17-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    * REPLACE (regexp_replace(filename, '^.+/', '') AS filename)</span></span>
-<span id="cb15-4"><span class="st" style="color: #20794D;
+<span id="cb17-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  FROM</span></span>
-<span id="cb15-5"><span class="st" style="color: #20794D;
+<span id="cb17-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    read_csv_auto(</span></span>
-<span id="cb15-6"><span class="st" style="color: #20794D;
+<span id="cb17-6"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      '</span><span class="va" style="color: #111111;
 background-color: null;
 font-style: inherit;">${folder}</span><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">/data/raw/utf8/*.csv',</span></span>
-<span id="cb15-7"><span class="st" style="color: #20794D;
+<span id="cb17-7"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      filename = TRUE,</span></span>
-<span id="cb15-8"><span class="st" style="color: #20794D;
+<span id="cb17-8"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      types = { 'id_bene': 'VARCHAR',</span></span>
-<span id="cb15-9"><span class="st" style="color: #20794D;
+<span id="cb17-9"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'id_compendio': 'VARCHAR',</span></span>
-<span id="cb15-10"><span class="st" style="color: #20794D;
+<span id="cb17-10"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'latitudine': 'FLOAT',</span></span>
-<span id="cb15-11"><span class="st" style="color: #20794D;
+<span id="cb17-11"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'longitudine': 'FLOAT',</span></span>
-<span id="cb15-12"><span class="st" style="color: #20794D;
+<span id="cb17-12"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'superficie_mq': 'FLOAT',</span></span>
-<span id="cb15-13"><span class="st" style="color: #20794D;
+<span id="cb17-13"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'cubatura_mc': 'FLOAT',</span></span>
-<span id="cb15-14"><span class="st" style="color: #20794D;
+<span id="cb17-14"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'sup_aree_pertinenziali_mq': 'FLOAT',</span></span>
-<span id="cb15-15"><span class="st" style="color: #20794D;
+<span id="cb17-15"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      'superficie_di_riferimento_mq': 'FLOAT' },</span></span>
-<span id="cb15-16"><span class="st" style="color: #20794D;
+<span id="cb17-16"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      normalize_names = TRUE,</span></span>
-<span id="cb15-17"><span class="st" style="color: #20794D;
+<span id="cb17-17"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">      decimal_separator = ','</span></span>
-<span id="cb15-18"><span class="st" style="color: #20794D;
+<span id="cb17-18"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    )</span></span>
-<span id="cb15-19"><span class="st" style="color: #20794D;
+<span id="cb17-19"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">) TO 'beni_immobili_pubblici.parquet' (</span></span>
-<span id="cb15-20"><span class="st" style="color: #20794D;
+<span id="cb17-20"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  FORMAT PARQUET,</span></span>
-<span id="cb15-21"><span class="st" style="color: #20794D;
+<span id="cb17-21"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  COMPRESSION 'zstd',</span></span>
-<span id="cb15-22"><span class="st" style="color: #20794D;
+<span id="cb17-22"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  ROW_GROUP_SIZE 100_000</span></span>
-<span id="cb15-23"><span class="st" style="color: #20794D;
+<span id="cb17-23"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">)"</span></span></code></pre></div>
 </div>
@@ -2074,37 +3048,37 @@ Tabella&nbsp;1: totale di finanziamento pubblico per ciclo di finanziamento
 <div aria-describedby="tbl-cicli-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output cell-output-display" data-execution_count="2">
 <style type="text/css">
-#T_07539 th.col1 {
+#T_69fe5 th.col1 {
   text-align: right;
 }
-#T_07539_row0_col1, #T_07539_row1_col1, #T_07539_row2_col1, #T_07539_row3_col1 {
+#T_69fe5_row0_col1, #T_69fe5_row1_col1, #T_69fe5_row2_col1, #T_69fe5_row3_col1 {
   text-align: right;
 }
 </style>
 
-<table id="T_07539" class="do-not-create-environment cell caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<table id="T_69fe5" class="do-not-create-environment cell caption-top table table-sm table-striped small" data-quarto-postprocess="true">
 <thead>
 <tr class="header">
-<th id="T_07539_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Ciclo</th>
-<th id="T_07539_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Totale finanziamento pubblico (€)</th>
+<th id="T_69fe5_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Ciclo</th>
+<th id="T_69fe5_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Totale finanziamento pubblico (€)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td id="T_07539_row0_col0" class="data row0 col0">Ciclo di programmazione 2000-2006</td>
-<td id="T_07539_row0_col1" class="data row0 col1">17.667.666.307,18</td>
+<td id="T_69fe5_row0_col0" class="data row0 col0">Ciclo di programmazione 2000-2006</td>
+<td id="T_69fe5_row0_col1" class="data row0 col1">17.667.666.307,18</td>
 </tr>
 <tr class="even">
-<td id="T_07539_row1_col0" class="data row1 col0">Ciclo di programmazione 2007-2013</td>
-<td id="T_07539_row1_col1" class="data row1 col1">101.629.942.347,96</td>
+<td id="T_69fe5_row1_col0" class="data row1 col0">Ciclo di programmazione 2007-2013</td>
+<td id="T_69fe5_row1_col1" class="data row1 col1">101.629.942.347,96</td>
 </tr>
 <tr class="odd">
-<td id="T_07539_row2_col0" class="data row2 col0">Ciclo di programmazione 2014-2020</td>
-<td id="T_07539_row2_col1" class="data row2 col1">154.061.098.680,89</td>
+<td id="T_69fe5_row2_col0" class="data row2 col0">Ciclo di programmazione 2014-2020</td>
+<td id="T_69fe5_row2_col1" class="data row2 col1">154.061.098.680,89</td>
 </tr>
 <tr class="even">
-<td id="T_07539_row3_col0" class="data row3 col0">Ciclo di programmazione 2021-2027</td>
-<td id="T_07539_row3_col1" class="data row3 col1">7.465.189.173,71</td>
+<td id="T_69fe5_row3_col0" class="data row3 col0">Ciclo di programmazione 2021-2027</td>
+<td id="T_69fe5_row3_col1" class="data row3 col1">7.465.189.173,71</td>
 </tr>
 </tbody>
 </table>
@@ -2280,7 +3254,7 @@ background-color: null;
 font-weight: bold;
 font-style: inherit;">from</span> <span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'progetti_esteso_20231231.parquet'</span>;</span></code></pre></div>
+font-style: inherit;">'./progetti_esteso_20231231.parquet'</span>;</span></code></pre></div>
 <div id="fig-duckdb" class="lightbox quarto-float quarto-figure quarto-figure-center anchored" alt="Esempio di output del comando SUMMARIZE">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-duckdb-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -2310,7 +3284,7 @@ background-color: null;
 font-weight: bold;
 font-style: inherit;">from</span> <span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'progetti_esteso_20231231.parquet'</span>)</span>
+font-style: inherit;">'./progetti_esteso_20231231.parquet'</span>)</span>
 <span id="cb5-2"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
@@ -2340,7 +3314,7 @@ background-color: null;
 font-weight: bold;
 font-style: inherit;">from</span> <span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'progetti_esteso_20231231.parquet'</span>)</span>
+font-style: inherit;">'./progetti_esteso_20231231.parquet'</span>)</span>
 <span id="cb6-2"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
@@ -3964,7 +4938,9 @@ font-style: inherit;">9. </span>Le Avventure di un SysAdmin</span>
 background-color: null;
 font-style: inherit;">10. </span>La Linea di Comando per Tutti</span></code></pre></div>
 <p>Un esempio più carino, che mostra le info sul sistema operativo che sto usando adesso per testare Gemini. Il comando da cui parto è <code>uname -a</code>, che mi restituisce:</p>
-<div class="sourceCode" id="cb13" style="background: #f1f3f5;"><pre class="sourceCode markdown code-overflow-wrap code-with-copy"><code class="sourceCode markdown"><span id="cb13-1">Linux MSI 5.15.133.1-microsoft-standard-WSL2 #1 SMP Thu Oct 5 21:02:42 UTC 2023 x86_64 GNU/Linux</span></code></pre></div>
+<div class="sourceCode" id="cb13" style="background: #f1f3f5;"><pre class="sourceCode markdown code-overflow-wrap code-with-copy"><code class="sourceCode markdown"><span id="cb13-1">Linux MSI 5.15.133.1-microsoft-standard-WSL2 #1 SMP Thu Oct 5 21<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:02:</span>42 UTC 2023 x86_64 GNU/Linux</span></code></pre></div>
 <p>Voglio creare un’informazione più leggile, e la voglio in formato <code>markdown</code>, per scriverla qui (il markdown è il formato in cui è scritto questo sito), e lo chiedo a Gemini, via <code>llm</code>:</p>
 <div class="sourceCode" id="cb14" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><span class="ex" style="color: null;
 background-color: null;
@@ -4002,7 +4978,9 @@ background-color: null;
 font-style: inherit;">    * </span>Questo è il nome del computer WSL2.</span>
 <span id="cb15-5"><span class="ss" style="color: #20794D;
 background-color: null;
-font-style: inherit;">* </span>**Versione**: #1 SMP Thu Oct 5 21:02:42 UTC 2023</span>
+font-style: inherit;">* </span>**Versione**: #1 SMP Thu Oct 5 21<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:02:</span>42 UTC 2023</span>
 <span id="cb15-6"><span class="ss" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    * </span>Questa è la versione della build del kernel Linux utilizzata per eseguire WSL2.</span>
@@ -4194,16 +5172,16 @@ font-style: inherit;">-n</span> 5</span></code></pre></div>
 Lista&nbsp;1: Prime righe del file
 </figcaption>
 <div aria-describedby="lst-zcat-head-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="sourceCode" id="lst-zcat-head" style="background: #f1f3f5;"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="lst-zcat-head-1">Programma;Missione;Descrizione Missione;Componente;Descrizione Componente;ID Misura;Codice Univoco Misura;Descrizione Misura;ID Submisura;Codice CID;Codice Univoco Submisura;Descrizione Submisura;Amministrazione Titolare;Codice Identificativo Procedura di Attivazione;Titolo Procedura;Tipologia Procedura di Attivazione;CUP;Codice Locale Progetto;Stato CUP;CUP Codice Natura;CUP Descrizione Natura;CUP Codice Tipologia;CUP Descrizione Tipologia;CUP Codice Settore;CUP Descrizione Settore;CUP Codice Sottosettore;CUP Descrizione Sottosettore;CUP Codice Categoria;CUP Descrizione Categoria;Titolo Progetto;Sintesi Progetto;Descrizione Tipo Aiuto;Finanziamento - Stato;Finanziamento Stato - FOI;Finanziamento UE (Diverso da PNRR);Finanziamento Regione;Finanziamento Provincia;Finanziamento Comune;Finanziamento Altro Pubblico;Finanziamento Privato;Finanziamento Da Reperire;Finanziamento PNRR;Finanziamento PNC;Altri Fondi;Finanziamento Totale;Finanziamento Totale Pubblico;Finanziamento Totale Pubblico Netto;Soggetto Attuatore;Codice Fiscale Soggetto Attuatore;Flag Progetti in Essere;Data di Estrazione</span>
-<span id="lst-zcat-head-2">PNRR;M1;Digitalizzazione, innovazione, competitività e cultura;M1C1;Digitalizzazione, innovazione e sicurezza nella PA;M1C1I1.2;M1C1I1.02;Abilitazione al cloud per le PA locali;M1C1I1.2;M1C1I1.2;M1C1I1.02.00;Abilitazione al cloud per le PA locali;PCM - DIPARTIM. TRASFORMAZIONE DIGITALE;1000000237;AVVISO AB. CLOUD COMUNI DEL 15/04/22;Bando;G61C22000240006;G61C22000240006;Attivo;02;ACQUISTO O REALIZZAZIONE DI SERVIZI;19;APPLICATIVI E PIATTAFORME WEB;10;SERVIZI PER LA P.A. E PER LA COLLETTIVITA';01;SERVIZI E TECNOLOGIE PER L'INFORMAZIONE E LE COMUNICAZIONI;007;SISTEMI INFORMATIVI PER LA P.A.;1.2. Ab.Cloud Com Cosoleto;MIGRAZIONE AL CLOUD DEI SERVIZI DIGITALI DELL'AMMINISTRAZIONE*TERRITORIO COMUNALE*N. 9 SERVIZI;INTERVENTO CHE NON COSTITUISCE AIUTO DI STATO;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;47427,00;0,00;0,00;47427,00;47427,00;47427,00;COMUNE DI COSOLETO;01234470803;No;13/06/2023</span>
-<span id="lst-zcat-head-3">PNRR;M1;Digitalizzazione, innovazione, competitività e cultura;M1C1;Digitalizzazione, innovazione e sicurezza nella PA;M1C1I1.2;M1C1I1.02;Abilitazione al cloud per le PA locali;M1C1I1.2;M1C1I1.2;M1C1I1.02.00;Abilitazione al cloud per le PA locali;PCM - DIPARTIM. TRASFORMAZIONE DIGITALE;1000000237;AVVISO AB. CLOUD COMUNI DEL 15/04/22;Bando;F71C22000160006;F71C22000160006;Attivo;02;ACQUISTO O REALIZZAZIONE DI SERVIZI;19;APPLICATIVI E PIATTAFORME WEB;10;SERVIZI PER LA P.A. E PER LA COLLETTIVITA';01;SERVIZI E TECNOLOGIE PER L'INFORMAZIONE E LE COMUNICAZIONI;007;SISTEMI INFORMATIVI PER LA P.A.;1.2. Ab.Cloud Com Bompensiere;MIGRAZIONE AL CLOUD DEI SERVIZI DIGITALI DELL'AMMINISTRAZIONE*TERRITORIO COMUNALE*N. 9 SERVIZI DA MIGRARE;INTERVENTO CHE NON COSTITUISCE AIUTO DI STATO;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;47427,00;0,00;0,00;47427,00;47427,00;47427,00;COMUNE DI BOMPENSIERE;80005060852;No;13/06/2023</span>
-<span id="lst-zcat-head-4">PNRR;M1;Digitalizzazione, innovazione, competitività e cultura;M1C1;Digitalizzazione, innovazione e sicurezza nella PA;M1C1I1.2;M1C1I1.02;Abilitazione al cloud per le PA locali;M1C1I1.2;M1C1I1.2;M1C1I1.02.00;Abilitazione al cloud per le PA locali;PCM - DIPARTIM. TRASFORMAZIONE DIGITALE;1000000237;AVVISO AB. CLOUD COMUNI DEL 15/04/22;Bando;B61C22000190006;B61C22000190006;Attivo;02;ACQUISTO O REALIZZAZIONE DI SERVIZI;19;APPLICATIVI E PIATTAFORME WEB;10;SERVIZI PER LA P.A. E PER LA COLLETTIVITA';01;SERVIZI E TECNOLOGIE PER L'INFORMAZIONE E LE COMUNICAZIONI;007;SISTEMI INFORMATIVI PER LA P.A.;1.2. Ab.Cloud Com Castelgrande;MIGRAZIONE AL CLOUD DEI SERVIZI DIGITALI DELL'AMMINISTRAZIONE*TERRITORIO COMUNALE*9 SERVIZI DA MIGRARE;INTERVENTO CHE NON COSTITUISCE AIUTO DI STATO;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;47427,00;0,00;0,00;47427,00;47427,00;47427,00;COMUNE DI CASTELGRANDE;80004060762;No;13/06/2023</span>
-<span id="lst-zcat-head-5">PNRR;M1;Digitalizzazione, innovazione, competitività e cultura;M1C1;Digitalizzazione, innovazione e sicurezza nella PA;M1C1I1.2;M1C1I1.02;Abilitazione al cloud per le PA locali;M1C1I1.2;M1C1I1.2;M1C1I1.02.00;Abilitazione al cloud per le PA locali;PCM - DIPARTIM. TRASFORMAZIONE DIGITALE;1000000237;AVVISO AB. CLOUD COMUNI DEL 15/04/22;Bando;F31C22000020006;F31C22000020006;Attivo;02;ACQUISTO O REALIZZAZIONE DI SERVIZI;19;APPLICATIVI E PIATTAFORME WEB;10;SERVIZI PER LA P.A. E PER LA COLLETTIVITA';01;SERVIZI E TECNOLOGIE PER L'INFORMAZIONE E LE COMUNICAZIONI;007;SISTEMI INFORMATIVI PER LA P.A.;1.2. Ab.Cloud Com Ittireddu;MIGRAZIONE AL CLOUD DEI SERVIZI DIGITALI DELL'AMMINISTRAZIONE*TERRITORIO COMUNALE*N. 9 SERVIZI DA MIGRARE;INTERVENTO CHE NON COSTITUISCE AIUTO DI STATO;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;47427,00;0,00;0,00;47427,00;47427,00;47427,00;COMUNE DI ITTIREDDU;00283910909;No;13/06/2023</span></code></pre></div>
+<div class="sourceCode" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1">Programma;Missione;Descrizione Missione;Componente;Descrizione Componente;ID Misura;Codice Univoco Misura;Descrizione Misura;ID Submisura;Codice CID;Codice Univoco Submisura;Descrizione Submisura;Amministrazione Titolare;Codice Identificativo Procedura di Attivazione;Titolo Procedura;Tipologia Procedura di Attivazione;CUP;Codice Locale Progetto;Stato CUP;CUP Codice Natura;CUP Descrizione Natura;CUP Codice Tipologia;CUP Descrizione Tipologia;CUP Codice Settore;CUP Descrizione Settore;CUP Codice Sottosettore;CUP Descrizione Sottosettore;CUP Codice Categoria;CUP Descrizione Categoria;Titolo Progetto;Sintesi Progetto;Descrizione Tipo Aiuto;Finanziamento - Stato;Finanziamento Stato - FOI;Finanziamento UE (Diverso da PNRR);Finanziamento Regione;Finanziamento Provincia;Finanziamento Comune;Finanziamento Altro Pubblico;Finanziamento Privato;Finanziamento Da Reperire;Finanziamento PNRR;Finanziamento PNC;Altri Fondi;Finanziamento Totale;Finanziamento Totale Pubblico;Finanziamento Totale Pubblico Netto;Soggetto Attuatore;Codice Fiscale Soggetto Attuatore;Flag Progetti in Essere;Data di Estrazione</span>
+<span id="cb2-2">PNRR;M1;Digitalizzazione, innovazione, competitività e cultura;M1C1;Digitalizzazione, innovazione e sicurezza nella PA;M1C1I1.2;M1C1I1.02;Abilitazione al cloud per le PA locali;M1C1I1.2;M1C1I1.2;M1C1I1.02.00;Abilitazione al cloud per le PA locali;PCM - DIPARTIM. TRASFORMAZIONE DIGITALE;1000000237;AVVISO AB. CLOUD COMUNI DEL 15/04/22;Bando;G61C22000240006;G61C22000240006;Attivo;02;ACQUISTO O REALIZZAZIONE DI SERVIZI;19;APPLICATIVI E PIATTAFORME WEB;10;SERVIZI PER LA P.A. E PER LA COLLETTIVITA';01;SERVIZI E TECNOLOGIE PER L'INFORMAZIONE E LE COMUNICAZIONI;007;SISTEMI INFORMATIVI PER LA P.A.;1.2. Ab.Cloud Com Cosoleto;MIGRAZIONE AL CLOUD DEI SERVIZI DIGITALI DELL'AMMINISTRAZIONE*TERRITORIO COMUNALE*N. 9 SERVIZI;INTERVENTO CHE NON COSTITUISCE AIUTO DI STATO;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;47427,00;0,00;0,00;47427,00;47427,00;47427,00;COMUNE DI COSOLETO;01234470803;No;13/06/2023</span>
+<span id="cb2-3">PNRR;M1;Digitalizzazione, innovazione, competitività e cultura;M1C1;Digitalizzazione, innovazione e sicurezza nella PA;M1C1I1.2;M1C1I1.02;Abilitazione al cloud per le PA locali;M1C1I1.2;M1C1I1.2;M1C1I1.02.00;Abilitazione al cloud per le PA locali;PCM - DIPARTIM. TRASFORMAZIONE DIGITALE;1000000237;AVVISO AB. CLOUD COMUNI DEL 15/04/22;Bando;F71C22000160006;F71C22000160006;Attivo;02;ACQUISTO O REALIZZAZIONE DI SERVIZI;19;APPLICATIVI E PIATTAFORME WEB;10;SERVIZI PER LA P.A. E PER LA COLLETTIVITA';01;SERVIZI E TECNOLOGIE PER L'INFORMAZIONE E LE COMUNICAZIONI;007;SISTEMI INFORMATIVI PER LA P.A.;1.2. Ab.Cloud Com Bompensiere;MIGRAZIONE AL CLOUD DEI SERVIZI DIGITALI DELL'AMMINISTRAZIONE*TERRITORIO COMUNALE*N. 9 SERVIZI DA MIGRARE;INTERVENTO CHE NON COSTITUISCE AIUTO DI STATO;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;47427,00;0,00;0,00;47427,00;47427,00;47427,00;COMUNE DI BOMPENSIERE;80005060852;No;13/06/2023</span>
+<span id="cb2-4">PNRR;M1;Digitalizzazione, innovazione, competitività e cultura;M1C1;Digitalizzazione, innovazione e sicurezza nella PA;M1C1I1.2;M1C1I1.02;Abilitazione al cloud per le PA locali;M1C1I1.2;M1C1I1.2;M1C1I1.02.00;Abilitazione al cloud per le PA locali;PCM - DIPARTIM. TRASFORMAZIONE DIGITALE;1000000237;AVVISO AB. CLOUD COMUNI DEL 15/04/22;Bando;B61C22000190006;B61C22000190006;Attivo;02;ACQUISTO O REALIZZAZIONE DI SERVIZI;19;APPLICATIVI E PIATTAFORME WEB;10;SERVIZI PER LA P.A. E PER LA COLLETTIVITA';01;SERVIZI E TECNOLOGIE PER L'INFORMAZIONE E LE COMUNICAZIONI;007;SISTEMI INFORMATIVI PER LA P.A.;1.2. Ab.Cloud Com Castelgrande;MIGRAZIONE AL CLOUD DEI SERVIZI DIGITALI DELL'AMMINISTRAZIONE*TERRITORIO COMUNALE*9 SERVIZI DA MIGRARE;INTERVENTO CHE NON COSTITUISCE AIUTO DI STATO;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;47427,00;0,00;0,00;47427,00;47427,00;47427,00;COMUNE DI CASTELGRANDE;80004060762;No;13/06/2023</span>
+<span id="cb2-5">PNRR;M1;Digitalizzazione, innovazione, competitività e cultura;M1C1;Digitalizzazione, innovazione e sicurezza nella PA;M1C1I1.2;M1C1I1.02;Abilitazione al cloud per le PA locali;M1C1I1.2;M1C1I1.2;M1C1I1.02.00;Abilitazione al cloud per le PA locali;PCM - DIPARTIM. TRASFORMAZIONE DIGITALE;1000000237;AVVISO AB. CLOUD COMUNI DEL 15/04/22;Bando;F31C22000020006;F31C22000020006;Attivo;02;ACQUISTO O REALIZZAZIONE DI SERVIZI;19;APPLICATIVI E PIATTAFORME WEB;10;SERVIZI PER LA P.A. E PER LA COLLETTIVITA';01;SERVIZI E TECNOLOGIE PER L'INFORMAZIONE E LE COMUNICAZIONI;007;SISTEMI INFORMATIVI PER LA P.A.;1.2. Ab.Cloud Com Ittireddu;MIGRAZIONE AL CLOUD DEI SERVIZI DIGITALI DELL'AMMINISTRAZIONE*TERRITORIO COMUNALE*N. 9 SERVIZI DA MIGRARE;INTERVENTO CHE NON COSTITUISCE AIUTO DI STATO;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;0,00;47427,00;0,00;0,00;47427,00;47427,00;47427,00;COMUNE DI ITTIREDDU;00283910909;No;13/06/2023</span></code></pre></div>
 </div>
 </figure>
 </div>
 <p>E posso usare in modo diretto strumenti di analisi, trasformazione e filtro di file CSV come lo <a href="https://miller.readthedocs.io/">straordinario <strong>Miller</strong></a>.<br> Ad esempio avere restituito il <strong>conteggio</strong> dei <em>record</em>, i <strong>valori nulli</strong> di ogni campo e anche i valori <strong>distinti</strong>.<br> Se voglio farlo soltanto per i campi <code>Missione</code>, <code>Codice Univoco Misura</code> e <code>CUP Codice Natura</code>, utilizzerò il verbo <a href="https://miller.readthedocs.io/en/6.8.0/reference-verbs/index.html#cut"><code>cut</code></a> e <a href="https://miller.readthedocs.io/en/6.8.0/reference-verbs/index.html#summary"><code>summary</code></a>, direttamente sul file compresso:</p>
-<div class="sourceCode" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">mlr</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -4214,7 +5192,7 @@ background-color: null;
 font-style: inherit;">";"</span> <span class="dt" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">\</span></span>
-<span id="cb2-2">cut <span class="at" style="color: #657422;
+<span id="cb3-2">cut <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-f</span> Missione,<span class="st" style="color: #20794D;
 background-color: null;
@@ -4223,7 +5201,7 @@ background-color: null;
 font-style: inherit;">"CUP Codice Natura"</span> then <span class="dt" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">\</span></span>
-<span id="cb2-3">summary <span class="at" style="color: #657422;
+<span id="cb3-3">summary <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-a</span> count,null_count,distinct_count PNRR_Progetti-Universo_REGIS_v2.1.csv.gz</span></code></pre></div>
 <p>In output avrò:</p>
@@ -4269,7 +5247,7 @@ Tabella&nbsp;1: <em>Output</em> di <code>summary</code> di Miller
 </figure>
 </div>
 <p>E con questo file compresso potrò usare anche strumenti di analisi e trasformazione che mi consentono di eseguire una più “<em>standard</em>” <strong><em>query</em> SQL</strong>, come <strong>DuckDB</strong>.<br> Per avere il totale del finanziamento PNRR per ogni missione, posso usare questo comando:</p>
-<div class="sourceCode" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -4278,16 +5256,16 @@ background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span>
-<span id="cb3-2"><span class="st" style="color: #20794D;
+<span id="cb4-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">SELECT Missione, SUM("Finanziamento PNRR") AS total_PNRR</span></span>
-<span id="cb3-3"><span class="st" style="color: #20794D;
+<span id="cb4-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">FROM  read_csv_auto("PNRR_Progetti-Universo_REGIS_v2.1.csv.gz")</span></span>
-<span id="cb3-4"><span class="st" style="color: #20794D;
+<span id="cb4-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">GROUP BY Missione</span></span>
-<span id="cb3-5"><span class="st" style="color: #20794D;
+<span id="cb4-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span></code></pre></div>
 <div class="callout callout-style-default callout-note callout-titled">
@@ -4322,7 +5300,7 @@ Informazioni utili
 Lista&nbsp;2: Query SQL tramite DuckDB su un CSV compresso
 </figcaption>
 <div aria-describedby="lst-query-duckdb-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="sourceCode" id="lst-query-duckdb" style="background: #f1f3f5;"><pre class="sourceCode code-annotation-code bash code-with-copy"><code class="sourceCode bash"><span id="lst-query-duckdb-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="annotated-cell-30" style="background: #f1f3f5;"><pre class="sourceCode bash code-annotation-code code-with-copy"><code class="sourceCode bash"><span id="annotated-cell-30-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -4331,34 +5309,34 @@ background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span>
-<span id="lst-query-duckdb-2"><span class="st" style="color: #20794D;
+<span id="annotated-cell-30-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">SELECT Missione, SUM("Finanziamento PNRR") AS total_PNRR</span></span>
-<span id="lst-query-duckdb-3"><span class="st" style="color: #20794D;
+<span id="annotated-cell-30-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">FROM  read_csv_auto(</span></span>
-<span id="lst-query-duckdb-4"><span class="st" style="color: #20794D;
+<span id="annotated-cell-30-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    "PNRR_Progetti-Universo_REGIS_v2.1.csv.gz",</span></span>
-<span id="lst-query-duckdb-5"><span class="st" style="color: #20794D;
+<span id="annotated-cell-30-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    delim=";",</span></span>
-<span id="lst-query-duckdb-6"><span class="st" style="color: #20794D;
+<span id="annotated-cell-30-6"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    decimal_separator=",",</span></span>
-<span id="lst-query-duckdb-7"><span class="st" style="color: #20794D;
+<span id="annotated-cell-30-7"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    header=True,</span></span>
-<span id="lst-query-duckdb-8"><span class="st" style="color: #20794D;
+<span id="annotated-cell-30-8"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">    types={"Finanziamento PNRR":"FLOAT"}</span></span>
-<span id="lst-query-duckdb-9"><span class="st" style="color: #20794D;
+<span id="annotated-cell-30-9"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">)</span></span>
-<span id="lst-query-duckdb-10"><span class="st" style="color: #20794D;
+<span id="annotated-cell-30-10"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">GROUP BY Missione</span></span>
-<span id="lst-query-duckdb-11"><span class="st" style="color: #20794D;
+<span id="annotated-cell-30-11"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span></code></pre></div>
 </div>
@@ -4441,7 +5419,7 @@ Il vantaggio di un CSV standard
 Lista&nbsp;3: Esempio di conteggio delle righe
 </figcaption>
 <div aria-describedby="lst-select-count-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="sourceCode" id="lst-select-count" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="lst-select-count-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -4450,31 +5428,31 @@ background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span>
-<span id="lst-select-count-2"><span class="st" style="color: #20794D;
+<span id="cb5-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">SELECT count(*) numero_righe</span></span>
-<span id="lst-select-count-3"><span class="st" style="color: #20794D;
+<span id="cb5-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">FROM  read_csv_auto(</span></span>
-<span id="lst-select-count-4"><span class="st" style="color: #20794D;
+<span id="cb5-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">        "PNRR_Progetti-Universo_REGIS_v2.1.csv.zst",</span></span>
-<span id="lst-select-count-5"><span class="st" style="color: #20794D;
+<span id="cb5-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">        delim=";",</span></span>
-<span id="lst-select-count-6"><span class="st" style="color: #20794D;
+<span id="cb5-6"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">        decimal_separator=",",</span></span>
-<span id="lst-select-count-7"><span class="st" style="color: #20794D;
+<span id="cb5-7"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">        header=True,</span></span>
-<span id="lst-select-count-8"><span class="st" style="color: #20794D;
+<span id="cb5-8"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">        types={"Finanziamento PNRR":"FLOAT"}</span></span>
-<span id="lst-select-count-9"><span class="st" style="color: #20794D;
+<span id="cb5-9"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">)</span></span>
-<span id="lst-select-count-10"><span class="st" style="color: #20794D;
+<span id="cb5-10"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span></code></pre></div>
 </div>
@@ -4495,7 +5473,7 @@ File di esempio
 </div>
 <p>Restituisce il numero di righe in circa 0,4 secondi per il <code>CSV</code> (compresso <code>ZSTD</code>) di circa 200.000 righe per 50 colonne, usato nell’esempio di sopra. E in 5 secondi per il <code>CSV</code> (compresso <code>ZSTD</code>) di circa 2.000.000 di righe per 200 colonne di OpenCoesione.</p>
 <p>Si può esplorare analogamente un file <code>CSV</code> compresso <code>ZSTD</code>, “stampandolo” a schermo, con l’utility <code>zstdcat</code>. Per leggere le prime 5 righe del file:</p>
-<div class="sourceCode" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">zstdcat</span> PNRR_Progetti-Universo_REGIS_v2.1.csv.zst <span class="kw" style="color: #003B4F;
 background-color: null;
@@ -4506,7 +5484,7 @@ font-style: inherit;">head</span> <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-n</span> 5</span></code></pre></div>
 <p>O sempre in accoppiata con Miller, per avere dei dati di sintesi (in 0.6 secondi) come quelli di Tabella&nbsp;1:</p>
-<div class="sourceCode" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">zstdcat</span> PNRR_Progetti-Universo_REGIS_v2.1.csv.zst <span class="kw" style="color: #003B4F;
 background-color: null;
@@ -4514,7 +5492,7 @@ font-weight: bold;
 font-style: inherit;">|</span> <span class="dt" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">\</span></span>
-<span id="cb5-2"><span class="ex" style="color: null;
+<span id="cb7-2"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">mlr</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -4525,7 +5503,7 @@ background-color: null;
 font-style: inherit;">";"</span> <span class="dt" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">\</span></span>
-<span id="cb5-3">cut <span class="at" style="color: #657422;
+<span id="cb7-3">cut <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-f</span> Missione,<span class="st" style="color: #20794D;
 background-color: null;
@@ -4534,7 +5512,7 @@ background-color: null;
 font-style: inherit;">"CUP Codice Natura"</span> then <span class="dt" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">\</span></span>
-<span id="cb5-4">summary <span class="at" style="color: #657422;
+<span id="cb7-4">summary <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-a</span> count,null_count,distinct_count</span></code></pre></div>
 </section>
@@ -4617,51 +5595,51 @@ Comando da usare per la conversione
 </div>
 <div id="callout-10" class="callout-10-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<div class="sourceCode" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><span class="bu" style="color: null;
+<div class="sourceCode" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><span class="bu" style="color: null;
 background-color: null;
 font-style: inherit;">echo</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"COPY (SELECT *</span></span>
-<span id="cb6-2"><span class="st" style="color: #20794D;
+<span id="cb8-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">REPLACE(</span></span>
-<span id="cb6-3"><span class="st" style="color: #20794D;
+<span id="cb8-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(PROGRAMMATO_INDICATORE_1 AS FLOAT) AS PROGRAMMATO_INDICATORE_1,</span></span>
-<span id="cb6-4"><span class="st" style="color: #20794D;
+<span id="cb8-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(PROGRAMMATO_INDICATORE_2 AS FLOAT) AS PROGRAMMATO_INDICATORE_2,</span></span>
-<span id="cb6-5"><span class="st" style="color: #20794D;
+<span id="cb8-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(PROGRAMMATO_INDICATORE_3 AS FLOAT) AS PROGRAMMATO_INDICATORE_3,</span></span>
-<span id="cb6-6"><span class="st" style="color: #20794D;
+<span id="cb8-6"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(PROGRAMMATO_INDICATORE_4 AS FLOAT) AS PROGRAMMATO_INDICATORE_4,</span></span>
-<span id="cb6-7"><span class="st" style="color: #20794D;
+<span id="cb8-7"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(REALIZZATO_INDICATORE_1 AS FLOAT) AS REALIZZATO_INDICATORE_1,</span></span>
-<span id="cb6-8"><span class="st" style="color: #20794D;
+<span id="cb8-8"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(REALIZZATO_INDICATORE_2 AS FLOAT) AS REALIZZATO_INDICATORE_2,</span></span>
-<span id="cb6-9"><span class="st" style="color: #20794D;
+<span id="cb8-9"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(REALIZZATO_INDICATORE_3 AS FLOAT) AS REALIZZATO_INDICATORE_3,</span></span>
-<span id="cb6-10"><span class="st" style="color: #20794D;
+<span id="cb8-10"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(REALIZZATO_INDICATORE_4 AS FLOAT) AS REALIZZATO_INDICATORE_4,</span></span>
-<span id="cb6-11"><span class="st" style="color: #20794D;
+<span id="cb8-11"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">)</span></span>
-<span id="cb6-12"><span class="st" style="color: #20794D;
+<span id="cb8-12"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">from read_csv_auto(</span></span>
-<span id="cb6-13"><span class="st" style="color: #20794D;
+<span id="cb8-13"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'progetti_esteso_20230430.csv.gz',SEP=';',dateformat='%Y%m%d',decimal_separator=',',sample_size=100000,</span></span>
-<span id="cb6-14"><span class="st" style="color: #20794D;
+<span id="cb8-14"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">types={'OC_COD_ARTICOLAZ_PROGRAMMA':'VARCHAR','FINANZ_UE':'FLOAT','FINANZ_UE_FESR':'FLOAT','FINANZ_UE_FSE':'FLOAT','FINANZ_UE_FEASR':'FLOAT','FINANZ_UE_FEAMP':'FLOAT','FINANZ_UE_IOG':'FLOAT','FINANZ_STATO_FONDO_DI_ROTAZIONE':'FLOAT','FINANZ_STATO_FSC':'FLOAT','FINANZ_STATO_PAC':'FLOAT','FINANZ_STATO_COMPLETAMENTI':'FLOAT','FINANZ_STATO_ALTRI_PROVVEDIMENTI':'FLOAT','FINANZ_REGIONE':'FLOAT','FINANZ_PROVINCIA':'FLOAT','FINANZ_COMUNE':'FLOAT','FINANZ_RISORSE_LIBERATE':'FLOAT','FINANZ_ALTRO_PUBBLICO':'FLOAT','FINANZ_STATO_ESTERO':'FLOAT','FINANZ_PRIVATO':'FLOAT','FINANZ_DA_REPERIRE':'FLOAT','FINANZ_TOTALE_PUBBLICO':'FLOAT','ECONOMIE_TOTALI':'FLOAT','ECONOMIE_TOTALI_PUBBLICHE':'FLOAT','OC_FINANZ_UE_NETTO':'FLOAT','OC_FINANZ_UE_FESR_NETTO':'FLOAT','OC_FINANZ_UE_FSE_NETTO':'FLOAT','OC_FINANZ_UE_FEASR_NETTO':'FLOAT','OC_FINANZ_UE_FEAMP_NETTO':'FLOAT','OC_FINANZ_UE_IOG_NETTO':'FLOAT','OC_FINANZ_STATO_FONDO_ROT_NETTO':'FLOAT','OC_FINANZ_STATO_FSC_NETTO':'FLOAT','OC_FINANZ_STATO_PAC_NETTO':'FLOAT','OC_FINANZ_STATO_COMPL_NETTO':'FLOAT','OC_FINANZ_STATO_ALTRI_PROV_NETTO':'FLOAT','OC_FINANZ_REGIONE_NETTO':'FLOAT','OC_FINANZ_PROVINCIA_NETTO':'FLOAT','OC_FINANZ_COMUNE_NETTO':'FLOAT','OC_FINANZ_RISORSE_LIBERATE_NETTO':'FLOAT','OC_FINANZ_ALTRO_PUBBLICO_NETTO':'FLOAT','OC_FINANZ_STATO_ESTERO_NETTO':'FLOAT','OC_FINANZ_PRIVATO_NETTO':'FLOAT','OC_FINANZ_TOT_PUB_NETTO':'FLOAT','OC_COSTO_COESIONE':'FLOAT','IMPEGNI':'FLOAT','OC_IMPEGNI_GIURID_VINCOLANTI':'FLOAT','OC_IMPEGNI_TRASFERIMENTI':'FLOAT','OC_IMPEGNI_COESIONE':'FLOAT','TOT_PAGAMENTI':'FLOAT','OC_TOT_PAGAMENTI_BENEFICIARI':'FLOAT','OC_TOT_PAGAMENTI_TRASFERIMENTI':'FLOAT','COSTO_REALIZZATO':'FLOAT','COSTO_RENDICONTABILE_UE':'FLOAT','OC_TOT_PAGAMENTI_RENDICONTAB_UE':'FLOAT','OC_TOT_PAGAMENTI_FSC':'FLOAT','OC_TOT_PAGAMENTI_PAC':'FLOAT','OC_PAGAMENTI_COESIONE':'FLOAT','OC_DATA_INIZIO_PROGETTO':'DATE','OC_DATA_FINE_PROGETTO_PREVISTA':'DATE','OC_DATA_FINE_PROGETTO_EFFETTIVA':'DATE','DATA_INIZIO_PREV_STUDIO_FATT':'DATE','DATA_INIZIO_EFF_STUDIO_FATT':'DATE','DATA_FINE_PREV_STUDIO_FATT':'DATE','DATA_FINE_EFF_STUDIO_FATT':'DATE','DATA_INIZIO_PREV_PROG_PREL':'DATE','DATA_INIZIO_EFF_PROG_PREL':'DATE','DATA_FINE_PREV_PROG_PREL':'DATE','DATA_FINE_EFF_PROG_PREL':'DATE','DATA_INIZIO_PREV_PROG_DEF':'DATE','DATA_INIZIO_EFF_PROG_DEF':'DATE','DATA_FINE_PREV_PROG_DEF':'DATE','DATA_FINE_EFF_PROG_DEF':'DATE','DATA_INIZIO_PREV_PROG_ESEC':'DATE','DATA_INIZIO_EFF_PROG_ESEC':'DATE','DATA_FINE_PREV_PROG_ESEC':'DATE','DATA_FINE_EFF_PROG_ESEC':'DATE','DATA_INIZIO_PREV_AGG_BANDO':'DATE','DATA_INIZIO_EFF_AGG_BANDO':'DATE','DATA_FINE_PREV_AGG_BANDO':'DATE','DATA_FINE_EFF_AGG_BANDO':'DATE','DATA_INIZIO_PREV_STIP_ATTRIB':'DATE','DATA_INIZIO_EFF_STIP_ATTRIB':'DATE','DATA_FINE_PREV_STIP_ATTRIB':'DATE','DATA_FINE_EFF_STIP_ATTRIB':'DATE','DATA_INIZIO_PREV_ESECUZIONE':'DATE','DATA_INIZIO_EFF_ESECUZIONE':'DATE','DATA_FINE_PREV_ESECUZIONE':'DATE','DATA_FINE_EFF_ESECUZIONE':'DATE','DATA_INIZIO_PREV_COLLAUDO':'DATE','DATA_INIZIO_EFF_COLLAUDO':'DATE','DATA_FINE_PREV_COLLAUDO':'DATE','DATA_FINE_EFF_COLLAUDO':'DATE','COD_TIPO_PROCED_ATTIVAZIONE':'VARCHAR','OC_FLAG_REGIONE_UNICA':'INT','DATA_AGGIORNAMENTO':'DATE','OC_FLAG_CUP':'INT','PROGRAMMATO_INDICATORE_1':'VARCHAR','REALIZZATO_INDICATORE_1':'VARCHAR','PROGRAMMATO_INDICATORE_2':'VARCHAR','REALIZZATO_INDICATORE_2':'VARCHAR','PROGRAMMATO_INDICATORE_3':'VARCHAR','REALIZZATO_INDICATORE_3':'VARCHAR','PROGRAMMATO_INDICATORE_4':'VARCHAR','REALIZZATO_INDICATORE_4':'VARCHAR'}</span></span>
-<span id="cb6-15"><span class="st" style="color: #20794D;
+<span id="cb8-15"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">)) TO 'progetti_esteso_20230430_standard.csv.gz' (HEADER, timestampformat '%Y-%m-%d');"</span> <span class="kw" style="color: #003B4F;
 background-color: null;
@@ -4719,7 +5697,7 @@ Schema <code>SQL</code> tabella progetti di OpenCoesione
 </div>
 <div id="callout-12" class="callout-12-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<div class="sourceCode" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb7-1"><span class="kw" style="color: #003B4F;
+<div class="sourceCode" id="cb9" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb9-1"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">CREATE</span> <span class="kw" style="color: #003B4F;
@@ -5314,51 +6292,51 @@ Comando da usare per la conversione da CSV a Parquet
 </div>
 <div id="callout-13" class="callout-13-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<div class="sourceCode" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><span class="bu" style="color: null;
+<div class="sourceCode" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><span class="bu" style="color: null;
 background-color: null;
 font-style: inherit;">echo</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"COPY (SELECT *</span></span>
-<span id="cb8-2"><span class="st" style="color: #20794D;
+<span id="cb10-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">REPLACE(</span></span>
-<span id="cb8-3"><span class="st" style="color: #20794D;
+<span id="cb10-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(PROGRAMMATO_INDICATORE_1 AS FLOAT) AS PROGRAMMATO_INDICATORE_1,</span></span>
-<span id="cb8-4"><span class="st" style="color: #20794D;
+<span id="cb10-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(PROGRAMMATO_INDICATORE_2 AS FLOAT) AS PROGRAMMATO_INDICATORE_2,</span></span>
-<span id="cb8-5"><span class="st" style="color: #20794D;
+<span id="cb10-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(PROGRAMMATO_INDICATORE_3 AS FLOAT) AS PROGRAMMATO_INDICATORE_3,</span></span>
-<span id="cb8-6"><span class="st" style="color: #20794D;
+<span id="cb10-6"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(PROGRAMMATO_INDICATORE_4 AS FLOAT) AS PROGRAMMATO_INDICATORE_4,</span></span>
-<span id="cb8-7"><span class="st" style="color: #20794D;
+<span id="cb10-7"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(REALIZZATO_INDICATORE_1 AS FLOAT) AS REALIZZATO_INDICATORE_1,</span></span>
-<span id="cb8-8"><span class="st" style="color: #20794D;
+<span id="cb10-8"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(REALIZZATO_INDICATORE_2 AS FLOAT) AS REALIZZATO_INDICATORE_2,</span></span>
-<span id="cb8-9"><span class="st" style="color: #20794D;
+<span id="cb10-9"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(REALIZZATO_INDICATORE_3 AS FLOAT) AS REALIZZATO_INDICATORE_3,</span></span>
-<span id="cb8-10"><span class="st" style="color: #20794D;
+<span id="cb10-10"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(REALIZZATO_INDICATORE_4 AS FLOAT) AS REALIZZATO_INDICATORE_4,</span></span>
-<span id="cb8-11"><span class="st" style="color: #20794D;
+<span id="cb10-11"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">)</span></span>
-<span id="cb8-12"><span class="st" style="color: #20794D;
+<span id="cb10-12"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">from read_csv_auto(</span></span>
-<span id="cb8-13"><span class="st" style="color: #20794D;
+<span id="cb10-13"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'progetti_esteso_20230430.csv.gz',SEP=';',dateformat='%Y%m%d',decimal_separator=',',sample_size=100000,</span></span>
-<span id="cb8-14"><span class="st" style="color: #20794D;
+<span id="cb10-14"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">types={'OC_COD_ARTICOLAZ_PROGRAMMA':'VARCHAR','FINANZ_UE':'FLOAT','FINANZ_UE_FESR':'FLOAT','FINANZ_UE_FSE':'FLOAT','FINANZ_UE_FEASR':'FLOAT','FINANZ_UE_FEAMP':'FLOAT','FINANZ_UE_IOG':'FLOAT','FINANZ_STATO_FONDO_DI_ROTAZIONE':'FLOAT','FINANZ_STATO_FSC':'FLOAT','FINANZ_STATO_PAC':'FLOAT','FINANZ_STATO_COMPLETAMENTI':'FLOAT','FINANZ_STATO_ALTRI_PROVVEDIMENTI':'FLOAT','FINANZ_REGIONE':'FLOAT','FINANZ_PROVINCIA':'FLOAT','FINANZ_COMUNE':'FLOAT','FINANZ_RISORSE_LIBERATE':'FLOAT','FINANZ_ALTRO_PUBBLICO':'FLOAT','FINANZ_STATO_ESTERO':'FLOAT','FINANZ_PRIVATO':'FLOAT','FINANZ_DA_REPERIRE':'FLOAT','FINANZ_TOTALE_PUBBLICO':'FLOAT','ECONOMIE_TOTALI':'FLOAT','ECONOMIE_TOTALI_PUBBLICHE':'FLOAT','OC_FINANZ_UE_NETTO':'FLOAT','OC_FINANZ_UE_FESR_NETTO':'FLOAT','OC_FINANZ_UE_FSE_NETTO':'FLOAT','OC_FINANZ_UE_FEASR_NETTO':'FLOAT','OC_FINANZ_UE_FEAMP_NETTO':'FLOAT','OC_FINANZ_UE_IOG_NETTO':'FLOAT','OC_FINANZ_STATO_FONDO_ROT_NETTO':'FLOAT','OC_FINANZ_STATO_FSC_NETTO':'FLOAT','OC_FINANZ_STATO_PAC_NETTO':'FLOAT','OC_FINANZ_STATO_COMPL_NETTO':'FLOAT','OC_FINANZ_STATO_ALTRI_PROV_NETTO':'FLOAT','OC_FINANZ_REGIONE_NETTO':'FLOAT','OC_FINANZ_PROVINCIA_NETTO':'FLOAT','OC_FINANZ_COMUNE_NETTO':'FLOAT','OC_FINANZ_RISORSE_LIBERATE_NETTO':'FLOAT','OC_FINANZ_ALTRO_PUBBLICO_NETTO':'FLOAT','OC_FINANZ_STATO_ESTERO_NETTO':'FLOAT','OC_FINANZ_PRIVATO_NETTO':'FLOAT','OC_FINANZ_TOT_PUB_NETTO':'FLOAT','OC_COSTO_COESIONE':'FLOAT','IMPEGNI':'FLOAT','OC_IMPEGNI_GIURID_VINCOLANTI':'FLOAT','OC_IMPEGNI_TRASFERIMENTI':'FLOAT','OC_IMPEGNI_COESIONE':'FLOAT','TOT_PAGAMENTI':'FLOAT','OC_TOT_PAGAMENTI_BENEFICIARI':'FLOAT','OC_TOT_PAGAMENTI_TRASFERIMENTI':'FLOAT','COSTO_REALIZZATO':'FLOAT','COSTO_RENDICONTABILE_UE':'FLOAT','OC_TOT_PAGAMENTI_RENDICONTAB_UE':'FLOAT','OC_TOT_PAGAMENTI_FSC':'FLOAT','OC_TOT_PAGAMENTI_PAC':'FLOAT','OC_PAGAMENTI_COESIONE':'FLOAT','OC_DATA_INIZIO_PROGETTO':'DATE','OC_DATA_FINE_PROGETTO_PREVISTA':'DATE','OC_DATA_FINE_PROGETTO_EFFETTIVA':'DATE','DATA_INIZIO_PREV_STUDIO_FATT':'DATE','DATA_INIZIO_EFF_STUDIO_FATT':'DATE','DATA_FINE_PREV_STUDIO_FATT':'DATE','DATA_FINE_EFF_STUDIO_FATT':'DATE','DATA_INIZIO_PREV_PROG_PREL':'DATE','DATA_INIZIO_EFF_PROG_PREL':'DATE','DATA_FINE_PREV_PROG_PREL':'DATE','DATA_FINE_EFF_PROG_PREL':'DATE','DATA_INIZIO_PREV_PROG_DEF':'DATE','DATA_INIZIO_EFF_PROG_DEF':'DATE','DATA_FINE_PREV_PROG_DEF':'DATE','DATA_FINE_EFF_PROG_DEF':'DATE','DATA_INIZIO_PREV_PROG_ESEC':'DATE','DATA_INIZIO_EFF_PROG_ESEC':'DATE','DATA_FINE_PREV_PROG_ESEC':'DATE','DATA_FINE_EFF_PROG_ESEC':'DATE','DATA_INIZIO_PREV_AGG_BANDO':'DATE','DATA_INIZIO_EFF_AGG_BANDO':'DATE','DATA_FINE_PREV_AGG_BANDO':'DATE','DATA_FINE_EFF_AGG_BANDO':'DATE','DATA_INIZIO_PREV_STIP_ATTRIB':'DATE','DATA_INIZIO_EFF_STIP_ATTRIB':'DATE','DATA_FINE_PREV_STIP_ATTRIB':'DATE','DATA_FINE_EFF_STIP_ATTRIB':'DATE','DATA_INIZIO_PREV_ESECUZIONE':'DATE','DATA_INIZIO_EFF_ESECUZIONE':'DATE','DATA_FINE_PREV_ESECUZIONE':'DATE','DATA_FINE_EFF_ESECUZIONE':'DATE','DATA_INIZIO_PREV_COLLAUDO':'DATE','DATA_INIZIO_EFF_COLLAUDO':'DATE','DATA_FINE_PREV_COLLAUDO':'DATE','DATA_FINE_EFF_COLLAUDO':'DATE','COD_TIPO_PROCED_ATTIVAZIONE':'VARCHAR','OC_FLAG_REGIONE_UNICA':'INT','DATA_AGGIORNAMENTO':'DATE','OC_FLAG_CUP':'INT','PROGRAMMATO_INDICATORE_1':'VARCHAR','REALIZZATO_INDICATORE_1':'VARCHAR','PROGRAMMATO_INDICATORE_2':'VARCHAR','REALIZZATO_INDICATORE_2':'VARCHAR','PROGRAMMATO_INDICATORE_3':'VARCHAR','REALIZZATO_INDICATORE_3':'VARCHAR','PROGRAMMATO_INDICATORE_4':'VARCHAR','REALIZZATO_INDICATORE_4':'VARCHAR'}</span></span>
-<span id="cb8-15"><span class="st" style="color: #20794D;
+<span id="cb10-15"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">)) TO 'progetti_esteso_20230430.parquet' (FORMAT 'PARQUET', CODEC 'ZSTD');"</span> <span class="kw" style="color: #003B4F;
 background-color: null;
@@ -5376,29 +6354,29 @@ font-style: inherit;">duckdb</span></span></code></pre></div>
 <p>Il formato <code>parquet</code> - accoppiato a <em>client</em> come DuckDB - rende <strong>facile</strong> e <strong>universale</strong> l’accesso ai dati. Questo perché, una volta che un file è pubblico sul web (in <code>HTTPS</code>, come <code>S3</code>, ecc.), si ha a disposizione un’<strong>interfaccia <code>SQL</code></strong> per interrogarlo, in <strong>modalità <code>streaming</code></strong>, ovvero rendendo disponibili solo le porzioni di dati necessarie per rispondere alle <em>query</em>, invece che tutto il file.</p>
 <p>È un po’ come <strong>avere delle API</strong>, ma senza doverle creare. E, da utente, senza dovere studiare una nuova documentazione di API, perché basta conoscere l’“universale” <code>SQL</code> e accedere al file <code>parquet</code> dal linguaggio di <em>scripting</em> e/o <em>client</em> preferiti.</p>
 <p>Mi spiego con un esempio, basato sui <a href="https://www.italiadomani.gov.it/content/sogei-ng/it/it/catalogo-open-data/Universo_ReGiS_Progetti.html">dati sui progetti del PNRR</a>. È un dataset “piccolo” (200.000 righe per 50 colonne), ma mi è comodo qui a fini didattici.<br> Voglio sapere per ogni Missione, il numero dei progetti e il valore del finanziamento PNRR (in euro).<br> Usando come client DuckDB, e abilitando l’estensione <code>httpfs</code> (vedi sezione estensioni), basta conoscere l’URL del file e lanciare questa <em>query</em>:</p>
-<div class="sourceCode" id="cb9" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb11" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span>
-<span id="cb9-2"><span class="st" style="color: #20794D;
+<span id="cb11-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">SELECT "Descrizione Missione" missione,COUNT(*) numero_progetti,</span></span>
-<span id="cb9-3"><span class="st" style="color: #20794D;
+<span id="cb11-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">SUM("Finanziamento PNRR") finanziamento_pnrr</span></span>
-<span id="cb9-4"><span class="st" style="color: #20794D;
+<span id="cb11-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">FROM "https://raw.githubusercontent.com/aborruso/aborruso.github.io//main/posts/duckdb-intro-csv/file/PNRR_Progetti-Universo_REGIS_v2.1.parquet"</span></span>
-<span id="cb9-5"><span class="st" style="color: #20794D;
+<span id="cb11-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">GROUP by "Descrizione Missione"</span></span>
-<span id="cb9-6"><span class="st" style="color: #20794D;
+<span id="cb11-6"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">ORDER BY finanziamento_pnrr desc;</span></span>
-<span id="cb9-7"><span class="st" style="color: #20794D;
+<span id="cb11-7"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span></code></pre></div>
 <p>E in circa 1 secondo (al primo lancio e in molto meno dal secondo in poi) ottengo:</p>
@@ -5496,26 +6474,26 @@ Non è la soluzione definitiva
 Lista&nbsp;4: Esempio di <em>query</em> da <em>shell</em>
 </figcaption>
 <div aria-describedby="lst-query-francia-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="sourceCode" id="lst-query-francia" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="lst-query-francia-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb12" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span>
-<span id="lst-query-francia-2"><span class="st" style="color: #20794D;
+<span id="cb12-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">load httpfs;</span></span>
-<span id="lst-query-francia-3"><span class="st" style="color: #20794D;
+<span id="cb12-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">SELECT code_commune_ref, sum(nb_adresses) sum</span></span>
-<span id="lst-query-francia-4"><span class="st" style="color: #20794D;
+<span id="cb12-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">FROM "https://static.data.gouv.fr/resources/bureaux-de-vote-et-adresses-de-leurs-electeurs/20230626-135723/table-adresses-reu.parquet"</span></span>
-<span id="lst-query-francia-5"><span class="st" style="color: #20794D;
+<span id="cb12-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">GROUP BY ALL ORDER by 2 DESC LIMIT 10;</span></span>
-<span id="lst-query-francia-6"><span class="st" style="color: #20794D;
+<span id="cb12-6"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span></code></pre></div>
 </div>
@@ -5581,7 +6559,7 @@ Figura&nbsp;6: Pagina di installazione di DuckDB
 <li><a href="https://duckdb.org/docs/extensions/spatial"><code>spatial</code></a>, per usare DuckDB come motore di analisi spaziali/geografiche.</li>
 </ul>
 <p>E con l’estensione <code>httpfs</code> e con dati CSV pubblicati in modo “standard” (come <a href="https://github.com/pcm-dpc/COVID-19">quelli sulla COVID-19</a> pubblicati dalla Protezione Civile), è ad esempio possibile avere restituito comodamente e rapidamente la <strong>media mobile settimanale</strong> dei nuovi casi <strong>COVID-19</strong> <strong>per regione</strong>, puntando semplicemente all’URL di un file statico (DuckDB supporta una sintassi <code>SQL</code>, dove il <code>FROM</code> può essere inserito all’inizio):</p>
-<div class="sourceCode" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb13" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span>  <span class="at" style="color: #657422;
 background-color: null;
@@ -5590,28 +6568,28 @@ background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"FROM read_csv_auto('https://raw.githubusercontent.com/pcm-dpc/COVID-19/master/dati-regioni/dpc-covid19-ita-regioni.csv')</span></span>
-<span id="cb10-2"><span class="st" style="color: #20794D;
+<span id="cb13-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">SELECT denominazione_regione,data,nuovi_positivi,AVG(nuovi_positivi)</span></span>
-<span id="cb10-3"><span class="st" style="color: #20794D;
+<span id="cb13-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">OVER (</span></span>
-<span id="cb10-4"><span class="st" style="color: #20794D;
+<span id="cb13-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  PARTITION BY denominazione_regione</span></span>
-<span id="cb10-5"><span class="st" style="color: #20794D;
+<span id="cb13-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  ORDER BY data</span></span>
-<span id="cb10-6"><span class="st" style="color: #20794D;
+<span id="cb13-6"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  RANGE BETWEEN INTERVAL 7 DAYS PRECEDING</span></span>
-<span id="cb10-7"><span class="st" style="color: #20794D;
+<span id="cb13-7"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  AND INTERVAL 0 DAYS FOLLOWING</span></span>
-<span id="cb10-8"><span class="st" style="color: #20794D;
+<span id="cb13-8"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  ) AS media_mobile</span></span>
-<span id="cb10-9"><span class="st" style="color: #20794D;
+<span id="cb13-9"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">ORDER BY 1,2;"</span></span></code></pre></div>
 <p>Come se fosse un’API.</p>
@@ -5656,7 +6634,7 @@ font-style: inherit;">) test;'</span></span><div class="code-annotation-gutter-b
 <h3 class="anchored" data-anchor-id="un-sql-più-comodo">Un SQL più comodo</h3>
 <p>DuckDB supporta un <code>SQL</code> che mette di buon umore. Alcuni esempi.</p>
 <p>Se ho una tabella con 199 colonne, come quella dei progetti di OpenCoesione, e voglio selezionarle tutte tranne due, dovrei scrivere per esteso le 196 che voglio. Qui posso usare <code>EXCLUDE</code> e scrivere soltanto le due che non voglio:</p>
-<div class="sourceCode" id="cb11" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb11-1"><span class="kw" style="color: #003B4F;
+<div class="sourceCode" id="cb14" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb14-1"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">SELECT</span> <span class="op" style="color: #5E5E5E;
@@ -5666,7 +6644,7 @@ background-color: null;
 font-weight: bold;
 font-style: inherit;">FROM</span> progetti;</span></code></pre></div>
 <p>Lo stesso avviene nel comune <code>SQL</code>, quando devo applicare delle modifiche soltanto a una parte dei campi di una tabella. Qui ho <code>REPLACE</code>:</p>
-<div class="sourceCode" id="cb12" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb12-1"><span class="kw" style="color: #003B4F;
+<div class="sourceCode" id="cb15" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb15-1"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">SELECT</span> <span class="op" style="color: #5E5E5E;
@@ -5686,7 +6664,7 @@ background-color: null;
 font-weight: bold;
 font-style: inherit;">FROM</span> miatabella;</span></code></pre></div>
 <p>Ma il <code>SQL</code> “speciale” di DuckDB che mi ha fatto più piacere usare è il <code>GROUP BY ALL</code>. Normalmente, infatti specificare le colonne sia nella clausola <code>SELECT</code> che nella clausola <code>GROUP BY</code>. Qui, con <code>GROUP BY ALL</code>, il raggruppamento viene fatto per tutte le colonne nella clausola SELECT che non sono incluse in una funzione di aggregazione.</p>
-<div class="sourceCode" id="cb13" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb13-1"><span class="kw" style="color: #003B4F;
+<div class="sourceCode" id="cb16" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb16-1"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">SELECT</span> missione,regione, <span class="fu" style="color: #4758AB;
@@ -5694,11 +6672,11 @@ background-color: null;
 font-style: inherit;">COUNT</span>(<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">*</span>) numero_progetti</span>
-<span id="cb13-2"><span class="kw" style="color: #003B4F;
+<span id="cb16-2"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">FROM</span> progetti</span>
-<span id="cb13-3"><span class="kw" style="color: #003B4F;
+<span id="cb16-3"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">GROUP</span> <span class="kw" style="color: #003B4F;
@@ -5711,7 +6689,7 @@ font-style: inherit;">ALL</span></span></code></pre></div>
 <p>E in modo simile funziona l’<code>ORDER BY ALL</code>.</p>
 <p>In molti dialetti <code>SQL</code>, non è possibile utilizzare un alias definito nella clausola <code>SELECT</code> in nessun altro punto, tranne che nella clausola <code>ORDER BY</code> di quella stessa <em>query</em>. Questo spesso porta a lunghe <em>subquery</em>.<br>In DuckDB, un alias non di aggregazione nella clausola <code>SELECT</code> può essere immediatamente utilizzato nelle clausole <code>WHERE</code> e <code>GROUP BY</code>, mentre gli alias di aggregazione possono essere utilizzati nella clausola <code>HAVING</code>. Nessuna <em>subquery</em> necessaria!</p>
 <p>È possibile fare lo <em>slicing</em> delle stringhe in modo simile ai linguaggi di scripting, senza necessariamente usare <code>SUBSTRING</code>:</p>
-<div class="sourceCode" id="cb14" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb14-1"><span class="kw" style="color: #003B4F;
+<div class="sourceCode" id="cb17" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb17-1"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">SELECT</span> <span class="st" style="color: #20794D;
@@ -5724,17 +6702,17 @@ font-style: inherit;">7</span>] <span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">as</span> slice;</span></code></pre></div>
-<div class="sourceCode" id="cb15" style="background: #f1f3f5;"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb15-1">┌────────────────┐</span>
-<span id="cb15-2">│     slice      │</span>
-<span id="cb15-3">├────────────────┤</span>
-<span id="cb15-4">│ Quanto è bello │</span>
-<span id="cb15-5">└────────────────┘</span></code></pre></div>
+<div class="sourceCode" id="cb18" style="background: #f1f3f5;"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb18-1">┌────────────────┐</span>
+<span id="cb18-2">│     slice      │</span>
+<span id="cb18-3">├────────────────┤</span>
+<span id="cb18-4">│ Quanto è bello │</span>
+<span id="cb18-5">└────────────────┘</span></code></pre></div>
 <p>E si potrebbero fare tanti altri esempi.</p>
 </section>
 <section id="integrazione-con-altri-ambienti" class="level3">
 <h3 class="anchored" data-anchor-id="integrazione-con-altri-ambienti">Integrazione con altri ambienti</h3>
 <p>Con l’estensione <code>sqlite</code>, legge un in modo diretto un <em>database</em> <code>sqlite</code>:<br></p>
-<div class="sourceCode" id="cb16" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb16-1"><span class="kw" style="color: #003B4F;
+<div class="sourceCode" id="cb19" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb19-1"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">SELECT</span> <span class="op" style="color: #5E5E5E;
@@ -5748,7 +6726,7 @@ font-style: inherit;">'test.db'</span>, <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'tbl_name'</span>);</span></code></pre></div>
 <p>Con l’estensione spaziale legge file in formato <code>EXCEL</code>:</p>
-<div class="sourceCode" id="cb17" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb17-1"><span class="kw" style="color: #003B4F;
+<div class="sourceCode" id="cb20" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb20-1"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">SELECT</span> <span class="op" style="color: #5E5E5E;
@@ -5767,10 +6745,10 @@ font-style: inherit;">=</span><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'Sheet1'</span>);</span></code></pre></div>
 <p>Con l’<a href="https://duckdb.org/docs/extensions/postgres_scanner">estensione <code>postgres</code></a>, legge un <em>database</em> <code>PostgreSQL</code>:</p>
-<div class="sourceCode" id="cb18" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb18-1"><span class="co" style="color: #5E5E5E;
+<div class="sourceCode" id="cb21" style="background: #f1f3f5;"><pre class="sourceCode sql code-overflow-wrap code-with-copy"><code class="sourceCode sql"><span id="cb21-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">-- usando la stringa di connessione vuota, di default</span></span>
-<span id="cb18-2"><span class="kw" style="color: #003B4F;
+<span id="cb21-2"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">SELECT</span> <span class="op" style="color: #5E5E5E;
@@ -5786,64 +6764,64 @@ font-style: inherit;">'public'</span>, <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'mytable'</span>);</span></code></pre></div>
 <p>Le <a href="https://duckdb.org/docs/api/python/overview">API Python</a> portano la potenza di fuoco di DuckDB in modo molto comodo ed efficace dentro questo ambiente di lavoro.<br> E DuckDB può nativamente interrogare Pandas DataFrames, Polars DataFrames e tabelle Arrow.</p>
-<div class="sourceCode" id="cb19" style="background: #f1f3f5;"><pre class="sourceCode python code-overflow-wrap code-with-copy"><code class="sourceCode python"><span id="cb19-1"><span class="im" style="color: #00769E;
+<div class="sourceCode" id="cb22" style="background: #f1f3f5;"><pre class="sourceCode python code-overflow-wrap code-with-copy"><code class="sourceCode python"><span id="cb22-1"><span class="im" style="color: #00769E;
 background-color: null;
 font-style: inherit;">import</span> duckdb</span>
-<span id="cb19-2"></span>
-<span id="cb19-3"><span class="co" style="color: #5E5E5E;
+<span id="cb22-2"></span>
+<span id="cb22-3"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># directly query a Pandas DataFrame</span></span>
-<span id="cb19-4"><span class="im" style="color: #00769E;
+<span id="cb22-4"><span class="im" style="color: #00769E;
 background-color: null;
 font-style: inherit;">import</span> pandas <span class="im" style="color: #00769E;
 background-color: null;
 font-style: inherit;">as</span> pd</span>
-<span id="cb19-5">pandas_df <span class="op" style="color: #5E5E5E;
+<span id="cb22-5">pandas_df <span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">=</span> pd.DataFrame({<span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'a'</span>: [<span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">42</span>]})</span>
-<span id="cb19-6">duckdb.sql(<span class="st" style="color: #20794D;
+<span id="cb22-6">duckdb.sql(<span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'SELECT * FROM pandas_df'</span>)</span>
-<span id="cb19-7"></span>
-<span id="cb19-8"><span class="co" style="color: #5E5E5E;
+<span id="cb22-7"></span>
+<span id="cb22-8"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># directly query a Polars DataFrame</span></span>
-<span id="cb19-9"><span class="im" style="color: #00769E;
+<span id="cb22-9"><span class="im" style="color: #00769E;
 background-color: null;
 font-style: inherit;">import</span> polars <span class="im" style="color: #00769E;
 background-color: null;
 font-style: inherit;">as</span> pl</span>
-<span id="cb19-10">polars_df <span class="op" style="color: #5E5E5E;
+<span id="cb22-10">polars_df <span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">=</span> pl.DataFrame({<span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'a'</span>: [<span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">42</span>]})</span>
-<span id="cb19-11">duckdb.sql(<span class="st" style="color: #20794D;
+<span id="cb22-11">duckdb.sql(<span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'SELECT * FROM polars_df'</span>)</span>
-<span id="cb19-12"></span>
-<span id="cb19-13"><span class="co" style="color: #5E5E5E;
+<span id="cb22-12"></span>
+<span id="cb22-13"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># directly query a pyarrow table</span></span>
-<span id="cb19-14"><span class="im" style="color: #00769E;
+<span id="cb22-14"><span class="im" style="color: #00769E;
 background-color: null;
 font-style: inherit;">import</span> pyarrow <span class="im" style="color: #00769E;
 background-color: null;
 font-style: inherit;">as</span> pa</span>
-<span id="cb19-15">arrow_table <span class="op" style="color: #5E5E5E;
+<span id="cb22-15">arrow_table <span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">=</span> pa.Table.from_pydict({<span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'a'</span>:[<span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">42</span>]})</span>
-<span id="cb19-16">duckdb.sql(<span class="st" style="color: #20794D;
+<span id="cb22-16">duckdb.sql(<span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'SELECT * FROM arrow_table'</span>)</span></code></pre></div>
 <p>Ed è possibile usare DuckDB in <a href="https://duckdb.org/docs/api/r">R</a>, <a href="https://duckdb.org/docs/api/julia">Julia</a>, tramite <a href="https://duckdb.org/docs/api/odbc/overview">ODBC</a> e con tanti altri <a href="https://duckdb.org/docs/api/overview"><em>client</em></a>.</p>
@@ -5870,14 +6848,14 @@ background-color: null;
 font-style: inherit;">"PNRR_Progetti-Universo_REGIS_v2.1.parquet"</span>)</span>
 <span id="lst-duckdb-oservable-3">})</span></code></pre></div>
 <div class="cell">
-<div class="sourceCode cell-code hidden" id="cb20" data-startfrom="681" data-source-offset="0" style="background: #f1f3f5;"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 680;"><span id="cb20-681">pnrrdb <span class="op" style="color: #5E5E5E;
+<div class="sourceCode cell-code hidden" id="cb23" data-startfrom="681" data-source-offset="0" style="background: #f1f3f5;"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 680;"><span id="cb23-681">pnrrdb <span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">=</span> DuckDBClient<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">of</span>({</span>
-<span id="cb20-682">  <span class="dt" style="color: #AD0000;
+<span id="cb23-682">  <span class="dt" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">progetti</span><span class="op" style="color: #5E5E5E;
 background-color: null;
@@ -5886,7 +6864,7 @@ background-color: null;
 font-style: inherit;">FileAttachment</span>(<span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"file/PNRR_Progetti-Universo_REGIS_v2.1.parquet"</span>)</span>
-<span id="cb20-683">})</span></code></pre></div>
+<span id="cb23-683">})</span></code></pre></div>
 <div class="cell-output cell-output-display">
 <div id="ojs-cell-1" data-nodetype="declaration">
 
@@ -5895,22 +6873,22 @@ font-style: inherit;">"file/PNRR_Progetti-Universo_REGIS_v2.1.parquet"</span>)</
 </div>
 <p>E poi si può usare il <em>client</em> Javascript DuckDB per fare una query <code>SQL</code>, da integrare ad esempio in una <a href="https://observablehq.com/@observablehq/input-table">tabella Observable</a>:</p>
 <div class="cell responsive small">
-<div class="sourceCode cell-code" id="cb21" data-startfrom="690" data-source-offset="0" style="background: #f1f3f5;"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 689;"><span id="cb21-690">Inputs<span class="op" style="color: #5E5E5E;
+<div class="sourceCode cell-code" id="cb24" data-startfrom="690" data-source-offset="0" style="background: #f1f3f5;"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 689;"><span id="cb24-690">Inputs<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">table</span>(</span>
-<span id="cb21-691">  pnrrdb<span class="op" style="color: #5E5E5E;
+<span id="cb24-691">  pnrrdb<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">sql</span><span class="vs" style="color: #20794D;
 background-color: null;
 font-style: inherit;">`SELECT Missione, SUM("Finanziamento PNRR") AS total_PNRR</span></span>
-<span id="cb21-692"><span class="vs" style="color: #20794D;
+<span id="cb24-692"><span class="vs" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  FROM progetti</span></span>
-<span id="cb21-693"><span class="vs" style="color: #20794D;
+<span id="cb24-693"><span class="vs" style="color: #20794D;
 background-color: null;
 font-style: inherit;">  GROUP BY ALL`</span><span class="op" style="color: #5E5E5E;
 background-color: null;
@@ -5921,7 +6899,7 @@ background-color: null;
 font-style: inherit;">:</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"it-IT"</span>}</span>
-<span id="cb21-694">)</span></code></pre></div>
+<span id="cb24-694">)</span></code></pre></div>
 <div class="cell-output cell-output-display">
 <div id="ojs-cell-2" data-nodetype="expression">
 
@@ -5955,18 +6933,18 @@ Questa tabella
 <h3 class="anchored" data-anchor-id="esplorare-il-dataset">Esplorare il dataset</h3>
 <p>Il dataset <a href="https://opencoesione.gov.it/it/opendata/progetti_esteso.zip"><strong>Progetti con tracciato esteso</strong></a> (quello aggiornato al 30 aprile 2023) è un file <code>CSV</code> compresso in formato <code>ZIP</code> che pesa circa 200 MB; decompresso circa 4 GB e mezzo.</p>
 <p>Lanciando <code>unzip -l progetti_esteso_20230430.zip</code> ottengo:</p>
-<div class="sourceCode" id="cb22" style="background: #f1f3f5;"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb22-1"><span class="an" style="color: #5E5E5E;
+<div class="sourceCode" id="cb25" style="background: #f1f3f5;"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb25-1"><span class="an" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">Archive:</span><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">  progetti_esteso_20230430.zip</span></span>
-<span id="cb22-2">  Length      Date    Time    Name</span>
-<span id="cb22-3">---------  ---------- -----   ----</span>
-<span id="cb22-4">4541980767  2023-07-05 23:34   progetti_esteso_20230430.csv</span>
-<span id="cb22-5">---------                     -------</span>
-<span id="cb22-6">4541980767                     1 file</span></code></pre></div>
+<span id="cb25-2">  Length      Date    Time    Name</span>
+<span id="cb25-3">---------  ---------- -----   ----</span>
+<span id="cb25-4">4541980767  2023-07-05 23:34   progetti_esteso_20230430.csv</span>
+<span id="cb25-5">---------                     -------</span>
+<span id="cb25-6">4541980767                     1 file</span></code></pre></div>
 <p>È molto utile leggere qualche riga del <code>CSV</code>. Per farlo posso lanciare il comando di sotto, che invia il contenuto del file compresso all’<em>utility</em> <code>head</code>: mostra le prime 10 righe del file e si ferma.<br> Lo fa in 0.003 secondi - istantaneamente - perché <strong>il file non viene decompresso per intero</strong>, ma <strong>solo la parte che serve</strong> per mostrare le prime 10 righe.</p>
-<div class="sourceCode" id="cb23" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb23-1"><span class="fu" style="color: #4758AB;
+<div class="sourceCode" id="cb26" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb26-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">unzip</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -6062,17 +7040,17 @@ Figura&nbsp;8: Output in modalità <code>box</code> di DuckDB
 </div>
 <p>Come detto sopra DuckDB può <strong>leggere nativamente</strong> file <strong>compressi</strong> in formato <strong><code>GZIP</code></strong> (e <code>ZSTD</code>).<br> Allora per comodità, ho creato la versione <code>GZIP</code> del file <code>Progetti con tracciato esteso</code> di OpenCoesione.</p>
 <p>La posso interrogare in modo diretto, applicando la funzione <code>read_csv_auto</code>, che prova a fare l’inferenza della presenza (o no) della linea di intestazione, del separatore dei campi, del separatore dei decimali, del tipo di campo, ecc.:</p>
-<div class="sourceCode" id="cb24" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb24-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb27" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb27-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span>
-<span id="cb24-2"><span class="st" style="color: #20794D;
+<span id="cb27-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">SELECT * from read_csv_auto("progetti_esteso_20230430.csv.gz") LIMIT 10</span></span>
-<span id="cb24-3"><span class="st" style="color: #20794D;
+<span id="cb27-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span></code></pre></div>
 <p>In output ho un’anteprima ben leggibile a schermo, in cui vedo 10 righe, alcuni dei campi e il loro tipo e il numero di colonne.</p>
@@ -6087,7 +7065,7 @@ Figura&nbsp;9: DuckDb standard output
 </figure>
 </div>
 <p>Per vedere tutti i campi posso forzare l’<strong>output in <code>CSV</code></strong>, aggiungendo <code>--csv</code> e infine leggerlo con VisiData:</p>
-<div class="sourceCode" id="cb25" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb25-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb28" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb28-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -6096,10 +7074,10 @@ background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span>
-<span id="cb25-2"><span class="st" style="color: #20794D;
+<span id="cb28-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">SELECT * from read_csv_auto("progetti_esteso_20230430.csv.gz") LIMIT 10</span></span>
-<span id="cb25-3"><span class="st" style="color: #20794D;
+<span id="cb28-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span> <span class="kw" style="color: #003B4F;
 background-color: null;
@@ -6237,7 +7215,7 @@ Tabella&nbsp;4: <em>Output</em> di esempio di SUMMARIZE
 </figure>
 </div>
 <p><br>Il comando si lancia anteponendolo alla lista di record di cui si vuole ottenere una preziosa sintesi:</p>
-<div class="sourceCode" id="cb26" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb26-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb29" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb29-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -6246,22 +7224,22 @@ background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span>
-<span id="cb26-2"><span class="st" style="color: #20794D;
+<span id="cb29-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">SUMMARIZE SELECT * from read_csv_auto("progetti_esteso_20230430.csv.gz")</span></span>
-<span id="cb26-3"><span class="st" style="color: #20794D;
+<span id="cb29-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span></code></pre></div>
 <p>Ma se lo faccio, ottengo un errore:</p>
-<div class="sourceCode" id="cb27" style="background: #f1f3f5;"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb27-1"><span class="an" style="color: #5E5E5E;
+<div class="sourceCode" id="cb30" style="background: #f1f3f5;"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb30-1"><span class="an" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">Error:</span><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"> Invalid Input Error: Could not convert string 'a.001'</span></span>
-<span id="cb27-2">to INT64 in column "OC_COD_ARTICOLAZ_PROGRAMMA", at line 25439.</span></code></pre></div>
+<span id="cb30-2">to INT64 in column "OC_COD_ARTICOLAZ_PROGRAMMA", at line 25439.</span></code></pre></div>
 <p>Questo avviene per un <strong>problema</strong> legato all’<strong>inferenza automatica</strong> del campo <code>OC_COD_ARTICOLAZ_PROGRAMMA</code> che nelle prime righe contiene valori numerici, ma che in realtà contiene anche caratteri non numerici, con una struttura molto variabile.<br> Ecco alcuni valori di esempio di questo campo: <code>01</code> ; <code>08</code> ; <code>III</code> ; <code>04</code> ; <code>02</code> ; <code>1</code> ; <code>03</code> ; <code>a</code> ; <code>2</code> ; <code>I</code> ; <code>05</code> ; <code>POCMOLISE</code> ; <code>VIII</code>.<br> Nel <a href="https://opencoesione.gov.it/media/opendata/metadati_progetti_tracciato_esteso.xls">file dei metadati</a> questo campo è dichiarato coerentemente come <code>char</code>.</p>
 <p>L’<a href="https://duckdb.org/docs/data/csv/auto_detection">inferenza automatica</a> di un <code>CSV</code> in di DuckDB lavora di <em>default</em> su 20.480 righe. Quando viene fatto su un file compresso, vengono lette le prime 20.480 righe a partire dall’inizio del file.<br> È possibile aumentare il numero di righe da leggere, con il parametro <code>sample_size</code>:</p>
-<div class="sourceCode" id="cb28" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb28-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb31" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb31-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -6270,10 +7248,10 @@ background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span>
-<span id="cb28-2"><span class="st" style="color: #20794D;
+<span id="cb31-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">SUMMARIZE SELECT * from read_csv_auto("progetti_esteso_20230430.csv.gz",sample_size=50000)</span></span>
-<span id="cb28-3"><span class="st" style="color: #20794D;
+<span id="cb31-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'</span></span></code></pre></div>
 <p>Anche se aumento l’inferenza a 50.000 righe, ho errori. Stavolta però per il campo <code>COD_TIPO_PROCED_ATTIVAZIONE</code>, che di base sembra contenere numeri, ma alle volte contiene il carattere <code>.</code>.<br> Nel <a href="https://opencoesione.gov.it/media/opendata/metadati_progetti_tracciato_esteso.xls">file dei metadati</a> questo campo è dichiarato come <code>num</code>. È un <strong>errore</strong>, dovrebbe essere <code>char</code>.</p>
@@ -6297,7 +7275,7 @@ Procedura corretta per <code>SUMMARIZE</code>
 </div>
 <div id="callout-16" class="callout-16-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<div class="sourceCode" id="cb29" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb29-1"><span class="ex" style="color: null;
+<div class="sourceCode" id="cb32" style="background: #f1f3f5;"><pre class="sourceCode bash code-overflow-wrap code-with-copy"><code class="sourceCode bash"><span id="cb32-1"><span class="ex" style="color: null;
 background-color: null;
 font-style: inherit;">duckdb</span> <span class="at" style="color: #657422;
 background-color: null;
@@ -6306,52 +7284,52 @@ background-color: null;
 font-style: inherit;">-c</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"</span></span>
-<span id="cb29-2"><span class="st" style="color: #20794D;
+<span id="cb32-2"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">SUMMARIZE SELECT *</span></span>
-<span id="cb29-3"><span class="st" style="color: #20794D;
+<span id="cb32-3"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">REPLACE(</span></span>
-<span id="cb29-4"><span class="st" style="color: #20794D;
+<span id="cb32-4"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(PROGRAMMATO_INDICATORE_1 AS FLOAT) AS PROGRAMMATO_INDICATORE_1,</span></span>
-<span id="cb29-5"><span class="st" style="color: #20794D;
+<span id="cb32-5"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(PROGRAMMATO_INDICATORE_2 AS FLOAT) AS PROGRAMMATO_INDICATORE_2,</span></span>
-<span id="cb29-6"><span class="st" style="color: #20794D;
+<span id="cb32-6"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(PROGRAMMATO_INDICATORE_3 AS FLOAT) AS PROGRAMMATO_INDICATORE_3,</span></span>
-<span id="cb29-7"><span class="st" style="color: #20794D;
+<span id="cb32-7"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(PROGRAMMATO_INDICATORE_4 AS FLOAT) AS PROGRAMMATO_INDICATORE_4,</span></span>
-<span id="cb29-8"><span class="st" style="color: #20794D;
+<span id="cb32-8"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(REALIZZATO_INDICATORE_1 AS FLOAT) AS REALIZZATO_INDICATORE_1,</span></span>
-<span id="cb29-9"><span class="st" style="color: #20794D;
+<span id="cb32-9"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(REALIZZATO_INDICATORE_2 AS FLOAT) AS REALIZZATO_INDICATORE_2,</span></span>
-<span id="cb29-10"><span class="st" style="color: #20794D;
+<span id="cb32-10"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(REALIZZATO_INDICATORE_3 AS FLOAT) AS REALIZZATO_INDICATORE_3,</span></span>
-<span id="cb29-11"><span class="st" style="color: #20794D;
+<span id="cb32-11"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">CAST(REALIZZATO_INDICATORE_4 AS FLOAT) AS REALIZZATO_INDICATORE_4,</span></span>
-<span id="cb29-12"><span class="st" style="color: #20794D;
+<span id="cb32-12"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">)</span></span>
-<span id="cb29-13"><span class="st" style="color: #20794D;
+<span id="cb32-13"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">from read_csv_auto(</span></span>
-<span id="cb29-14"><span class="st" style="color: #20794D;
+<span id="cb32-14"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'progetti_esteso_20230430.csv.gz',SEP=';',dateformat='%Y%m%d',decimal_separator=',',sample_size=100000,</span></span>
-<span id="cb29-15"><span class="st" style="color: #20794D;
+<span id="cb32-15"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">types={'OC_COD_ARTICOLAZ_PROGRAMMA':'VARCHAR','FINANZ_UE':'FLOAT','FINANZ_UE_FESR':'FLOAT','FINANZ_UE_FSE':'FLOAT','FINANZ_UE_FEASR':'FLOAT','FINANZ_UE_FEAMP':'FLOAT','FINANZ_UE_IOG':'FLOAT','FINANZ_STATO_FONDO_DI_ROTAZIONE':'FLOAT','FINANZ_STATO_FSC':'FLOAT','FINANZ_STATO_PAC':'FLOAT','FINANZ_STATO_COMPLETAMENTI':'FLOAT','FINANZ_STATO_ALTRI_PROVVEDIMENTI':'FLOAT','FINANZ_REGIONE':'FLOAT','FINANZ_PROVINCIA':'FLOAT','FINANZ_COMUNE':'FLOAT','FINANZ_RISORSE_LIBERATE':'FLOAT','FINANZ_ALTRO_PUBBLICO':'FLOAT','FINANZ_STATO_ESTERO':'FLOAT','FINANZ_PRIVATO':'FLOAT','FINANZ_DA_REPERIRE':'FLOAT','FINANZ_TOTALE_PUBBLICO':'FLOAT','ECONOMIE_TOTALI':'FLOAT','ECONOMIE_TOTALI_PUBBLICHE':'FLOAT','OC_FINANZ_UE_NETTO':'FLOAT','OC_FINANZ_UE_FESR_NETTO':'FLOAT','OC_FINANZ_UE_FSE_NETTO':'FLOAT','OC_FINANZ_UE_FEASR_NETTO':'FLOAT','OC_FINANZ_UE_FEAMP_NETTO':'FLOAT','OC_FINANZ_UE_IOG_NETTO':'FLOAT','OC_FINANZ_STATO_FONDO_ROT_NETTO':'FLOAT','OC_FINANZ_STATO_FSC_NETTO':'FLOAT','OC_FINANZ_STATO_PAC_NETTO':'FLOAT','OC_FINANZ_STATO_COMPL_NETTO':'FLOAT','OC_FINANZ_STATO_ALTRI_PROV_NETTO':'FLOAT','OC_FINANZ_REGIONE_NETTO':'FLOAT','OC_FINANZ_PROVINCIA_NETTO':'FLOAT','OC_FINANZ_COMUNE_NETTO':'FLOAT','OC_FINANZ_RISORSE_LIBERATE_NETTO':'FLOAT','OC_FINANZ_ALTRO_PUBBLICO_NETTO':'FLOAT','OC_FINANZ_STATO_ESTERO_NETTO':'FLOAT','OC_FINANZ_PRIVATO_NETTO':'FLOAT','OC_FINANZ_TOT_PUB_NETTO':'FLOAT','OC_COSTO_COESIONE':'FLOAT','IMPEGNI':'FLOAT','OC_IMPEGNI_GIURID_VINCOLANTI':'FLOAT','OC_IMPEGNI_TRASFERIMENTI':'FLOAT','OC_IMPEGNI_COESIONE':'FLOAT','TOT_PAGAMENTI':'FLOAT','OC_TOT_PAGAMENTI_BENEFICIARI':'FLOAT','OC_TOT_PAGAMENTI_TRASFERIMENTI':'FLOAT','COSTO_REALIZZATO':'FLOAT','COSTO_RENDICONTABILE_UE':'FLOAT','OC_TOT_PAGAMENTI_RENDICONTAB_UE':'FLOAT','OC_TOT_PAGAMENTI_FSC':'FLOAT','OC_TOT_PAGAMENTI_PAC':'FLOAT','OC_PAGAMENTI_COESIONE':'FLOAT','OC_DATA_INIZIO_PROGETTO':'DATE','OC_DATA_FINE_PROGETTO_PREVISTA':'DATE','OC_DATA_FINE_PROGETTO_EFFETTIVA':'DATE','DATA_INIZIO_PREV_STUDIO_FATT':'DATE','DATA_INIZIO_EFF_STUDIO_FATT':'DATE','DATA_FINE_PREV_STUDIO_FATT':'DATE','DATA_FINE_EFF_STUDIO_FATT':'DATE','DATA_INIZIO_PREV_PROG_PREL':'DATE','DATA_INIZIO_EFF_PROG_PREL':'DATE','DATA_FINE_PREV_PROG_PREL':'DATE','DATA_FINE_EFF_PROG_PREL':'DATE','DATA_INIZIO_PREV_PROG_DEF':'DATE','DATA_INIZIO_EFF_PROG_DEF':'DATE','DATA_FINE_PREV_PROG_DEF':'DATE','DATA_FINE_EFF_PROG_DEF':'DATE','DATA_INIZIO_PREV_PROG_ESEC':'DATE','DATA_INIZIO_EFF_PROG_ESEC':'DATE','DATA_FINE_PREV_PROG_ESEC':'DATE','DATA_FINE_EFF_PROG_ESEC':'DATE','DATA_INIZIO_PREV_AGG_BANDO':'DATE','DATA_INIZIO_EFF_AGG_BANDO':'DATE','DATA_FINE_PREV_AGG_BANDO':'DATE','DATA_FINE_EFF_AGG_BANDO':'DATE','DATA_INIZIO_PREV_STIP_ATTRIB':'DATE','DATA_INIZIO_EFF_STIP_ATTRIB':'DATE','DATA_FINE_PREV_STIP_ATTRIB':'DATE','DATA_FINE_EFF_STIP_ATTRIB':'DATE','DATA_INIZIO_PREV_ESECUZIONE':'DATE','DATA_INIZIO_EFF_ESECUZIONE':'DATE','DATA_FINE_PREV_ESECUZIONE':'DATE','DATA_FINE_EFF_ESECUZIONE':'DATE','DATA_INIZIO_PREV_COLLAUDO':'DATE','DATA_INIZIO_EFF_COLLAUDO':'DATE','DATA_FINE_PREV_COLLAUDO':'DATE','DATA_FINE_EFF_COLLAUDO':'DATE','COD_TIPO_PROCED_ATTIVAZIONE':'VARCHAR','OC_FLAG_REGIONE_UNICA':'INT','DATA_AGGIORNAMENTO':'DATE','OC_FLAG_CUP':'INT','PROGRAMMATO_INDICATORE_1':'VARCHAR','REALIZZATO_INDICATORE_1':'VARCHAR','PROGRAMMATO_INDICATORE_2':'VARCHAR','REALIZZATO_INDICATORE_2':'VARCHAR','PROGRAMMATO_INDICATORE_3':'VARCHAR','REALIZZATO_INDICATORE_3':'VARCHAR','PROGRAMMATO_INDICATORE_4':'VARCHAR','REALIZZATO_INDICATORE_4':'VARCHAR'}</span></span>
-<span id="cb29-16"><span class="st" style="color: #20794D;
+<span id="cb32-16"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">)</span></span>
-<span id="cb29-17"><span class="st" style="color: #20794D;
+<span id="cb32-17"><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"</span> <span class="op" style="color: #5E5E5E;
 background-color: null;
@@ -6450,11 +7428,11 @@ Tabella&nbsp;5: Campi con valori di date “strani”
 Lista&nbsp;5: Query SQL: totale dei finanziamenti pubblici per macroaree
 </figcaption>
 <div aria-describedby="lst-query-macroarea-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<div class="sourceCode" id="lst-query-macroarea" style="background: #f1f3f5;"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="lst-query-macroarea-1"><span class="kw" style="color: #003B4F;
+<div class="sourceCode" id="cb33" style="background: #f1f3f5;"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb33-1"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">SELECT</span> OC_MACROAREA,</span>
-<span id="lst-query-macroarea-2"><span class="fu" style="color: #4758AB;
+<span id="cb33-2"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">CAST</span>(<span class="fu" style="color: #4758AB;
 background-color: null;
@@ -6462,14 +7440,14 @@ font-style: inherit;">SUM</span>(FINANZ_TOTALE_PUBBLICO) <span class="kw" style=
 background-color: null;
 font-weight: bold;
 font-style: inherit;">AS</span> BIGINT) FINANZ_TOTALE_PUBBLICO</span>
-<span id="lst-query-macroarea-3"><span class="kw" style="color: #003B4F;
+<span id="cb33-3"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">GROUP</span> <span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">BY</span> OC_MACROAREA</span>
-<span id="lst-query-macroarea-4"><span class="kw" style="color: #003B4F;
+<span id="cb33-4"><span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">ORDER</span> <span class="kw" style="color: #003B4F;
@@ -6544,7 +7522,7 @@ Tabella&nbsp;6: Finanziamento pubblico per macro aree
 </div>
 </div>
 <div class="cell hidden dataframe table-bordered striped responsive small">
-<div class="sourceCode cell-code hidden" id="cb30" data-startfrom="989" data-source-offset="-0" style="background: #f1f3f5;"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 988;"><span id="cb30-989">data <span class="op" style="color: #5E5E5E;
+<div class="sourceCode cell-code hidden" id="cb34" data-startfrom="989" data-source-offset="-0" style="background: #f1f3f5;"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 988;"><span id="cb34-989">data <span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
 background-color: null;
@@ -6562,7 +7540,7 @@ font-style: inherit;">:</span> <span class="kw" style="color: #003B4F;
 background-color: null;
 font-weight: bold;
 font-style: inherit;">true</span> })</span>
-<span id="cb30-990">Inputs<span class="op" style="color: #5E5E5E;
+<span id="cb34-990">Inputs<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
 background-color: null;
