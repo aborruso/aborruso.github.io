@@ -15,7 +15,7 @@ quarto render posts/<slug>/index.qmd   # rendi un singolo file
 ```
 
 - Quarto è l'unico build system: nessun `package.json`, nessun `requirements.txt`. Le dipendenze Python per i post computazionali (`duckdb`, `pandas`, `altair`, `tabulate`, `humanize`, `nbformat`, `jupyter`) sono installate solo in CI (vedi `.github/workflows/publish.yml`); per rendere quei post in locale vanno installate a mano.
-- La CI usa Quarto **1.4.549** — allineare la versione locale per evitare diff spurie.
+- La CI usa Quarto **1.7.32** — allineare la versione locale per evitare diff spurie.
 
 ## Pubblicazione
 
