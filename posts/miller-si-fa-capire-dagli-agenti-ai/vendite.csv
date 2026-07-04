@@ -1,0 +1,201 @@
+id_ordine,cliente,citta,prodotto,categoria,quantita,prezzo,pagato,data_ordine
+84810,Jacqueline Santos,Buffalo,libro,cancelleria,41,128.25,false,2024-11-23
+15592,Carolyn Jackson,Cleveland,libro,cancelleria,8,5.98,true,2024-02-27
+4278,Brian Hansen,San Diego,quaderno,accessori,2,55.73,true,2024-01-13
+98196,Mary Wilson,Long Beach,penna,cancelleria,48,45.42,true,2024-05-20
+37048,Bella Coleman,San Jose,penna,cancelleria,18,147.56,false,2024-05-05
+33098,Dylan Garcia,San Antonio,penna,cancelleria,16,135.66,false,2024-04-24
+30256,Cheryl Morris,New York,libro,cancelleria,15,178.54,false,2024-03-12
+19289,Benjamin Pierce,Atlanta,matita,cancelleria,9,18.3,true,2024-02-22
+97530,Steven Snyder,Columbus,libro,accessori,48,84.96,true,2024-12-12
+14434,Roger Olson,New York,matita,cancelleria,7,6.93,true,2024-10-06
+89696,Samantha Hall,San Bernardino,zaino,cancelleria,44,44.51,true,2024-02-14
+98080,Vincent Berry,Colorado Springs,libro,cancelleria,48,101.57,false,2024-10-29
+72482,Kayden Wallace,San Antonio,libro,cancelleria,35,6.28,true,2024-08-04
+12395,Bobby Barnes,Dearborn,libro,cancelleria,6,40.57,true,2024-01-17
+78397,Mila Webb,Columbus,penna,cancelleria,38,130.33,false,2024-01-16
+56302,Valentina Hernandez,Jacksonville,penna,cancelleria,28,109.44,false,2024-02-17
+5165,Madison Green,San Jose,matita,accessori,3,44.87,true,2024-04-21
+4905,Autumn Watson,El Paso,matita,cancelleria,2,118.26,false,2024-04-29
+13280,Amanda Moore,Roswell,libro,accessori,6,162.08,false,2024-09-15
+29657,Emily Martinez,Phoenix,matita,accessori,14,2.29,true,2024-11-04
+31495,William Collins,Knoxville,penna,cancelleria,15,161.36,false,2024-01-14
+67237,Emily Edwards,Scottsdale,matita,cancelleria,33,139.93,false,2024-10-14
+79907,Miles Osborne,Oakland,zaino,accessori,39,68.71,true,2024-04-11
+4478,Carson Smith,Dallas,penna,accessori,2,31.94,true,2024-11-28
+74563,Betty Carlson,Anaheim,zaino,accessori,36,191.49,false,2024-12-25
+27062,Gregory Johnson,Irvine,matita,cancelleria,13,67.98,true,2024-10-06
+94850,Carol Hawkins,Charlotte,quaderno,cancelleria,46,19.46,true,2024-08-02
+86181,Hailey Sanchez,Memphis,libro,accessori,42,20.25,true,2024-04-22
+92924,Mark Robinson,Jacksonville,penna,cancelleria,45,169.65,false,2024-08-17
+72426,Anthony Robinson,Austin,zaino,cancelleria,35,121.14,false,2024-10-28
+55987,Betty Clark,Oakland,quaderno,accessori,27,161.62,false,2024-05-22
+29893,Gabriella Wright,Miami,quaderno,cancelleria,15,146.22,false,2024-01-04
+59878,Calvin Jones,Cleveland,penna,accessori,29,107.71,false,2024-03-22
+78236,Lucas Johnson,Columbus,penna,accessori,38,194.65,false,2024-12-23
+37463,Steven Griffin,Nashville,quaderno,accessori,18,76.33,true,2024-08-04
+1851,Raymond Hawkins,Philadelphia,libro,cancelleria,1,110.86,false,2024-06-23
+21926,Randy Gould,Eugene,libro,accessori,49,166.05,false,2024-05-22
+92506,Carson Foster,Los Angeles,zaino,cancelleria,11,124.09,false,2024-03-20
+56392,Mia Hall,Hialeah,libro,accessori,45,172.48,false,2024-04-20
+45597,Ronald Baker,San Antonio,quaderno,cancelleria,28,115.89,false,2024-06-21
+37421,Weston Barker,Worcester,quaderno,accessori,22,141.21,false,2024-02-22
+21379,Cynthia Sanders,Garland,matita,accessori,18,10.12,true,2024-02-17
+29221,Brooks White,Seattle,quaderno,cancelleria,10,46.35,true,2024-07-13
+45118,Julie King,Charlotte,libro,cancelleria,14,58.59,true,2024-02-19
+14396,Christina Barton,Chicago,zaino,cancelleria,49,16.88,true,2024-07-02
+13156,Eleanor Thomas,Nashville,matita,cancelleria,22,47.33,true,2024-06-25
+50797,Donald Robinson,Baltimore,libro,accessori,7,21.1,true,2024-11-05
+13676,Ashley Hoffman,Hialeah,zaino,cancelleria,6,56.32,true,2024-05-15
+48052,Sarah Hill,Chicago,libro,cancelleria,25,127.5,false,2024-01-23
+46082,Lauren Rice,Long Beach,matita,cancelleria,7,73.6,true,2024-08-23
+80131,Zachary Watson,Bakersfield,quaderno,accessori,23,74.67,true,2024-10-01
+35671,Victoria Johnson,Houston,matita,accessori,23,42.69,true,2024-03-04
+6695,Anthony Hughes,Cape Coral,quaderno,accessori,39,54.13,true,2024-07-12
+96647,Lauren Mitchell,Detroit,matita,accessori,17,187.39,false,2024-02-10
+61217,Sandra Taylor,Charlotte,penna,cancelleria,3,129.96,false,2024-10-09
+71284,Joseph Mitchell,Brooklyn,libro,accessori,47,122.22,false,2024-05-30
+17361,Timothy Webb,El Paso,libro,accessori,30,35.06,true,2024-11-17
+50615,Aubrey White,Raleigh,penna,cancelleria,35,146.1,false,2024-11-12
+11328,George Bennett,Mesa,quaderno,accessori,8,33.52,true,2024-07-04
+73357,Paxton Rodriguez,Indianapolis,libro,cancelleria,25,76.51,true,2024-10-22
+39427,Mary Gonzales,New York,penna,cancelleria,6,197.92,false,2024-04-08
+83397,Elizabeth Good,Lakewood,libro,cancelleria,36,128.36,false,2024-12-26
+82070,Jennifer Jones,Dayton,zaino,cancelleria,19,111.83,false,2024-02-05
+48400,Joshua Rice,Fort Worth,quaderno,accessori,41,137.24,false,2024-01-24
+76674,Ronald Hill,Irving,zaino,accessori,40,168.73,false,2024-12-04
+26203,Hudson Coleman,Tacoma,quaderno,accessori,24,155.42,false,2024-04-26
+93349,Kinsley Flores,Pittsburgh,penna,cancelleria,37,46.58,true,2024-05-28
+10116,Dylan Carter,Houston,quaderno,accessori,13,7.39,true,2024-02-10
+7006,Raymond Peterson,Baton Rouge,quaderno,cancelleria,46,63.78,true,2024-04-29
+87673,Robert Clark,Cambridge,penna,cancelleria,5,54.28,true,2024-02-21
+30871,Virginia Anderson,New York,quaderno,cancelleria,3,42.99,true,2024-07-13
+38930,Gloria Warren,Jacksonville,libro,accessori,43,188.64,false,2024-05-22
+11458,Victor Wright,Lafayette,matita,accessori,15,175.4,false,2024-08-20
+31512,Gregory Warren,Corpus Christi,penna,accessori,50,63.62,true,2024-11-21
+14238,Christopher Griffin,Columbus,matita,cancelleria,19,131.43,false,2024-07-05
+50823,Sandra Mendez,Anaheim,penna,cancelleria,6,79.73,true,2024-03-24
+37434,Eva Coleman,Oakland,penna,accessori,15,182.99,false,2024-07-08
+60429,Adam Bryant,Bethlehem,zaino,cancelleria,7,92.31,true,2024-06-30
+84320,Jessica Blackwell,Seattle,zaino,accessori,25,53.71,true,2024-04-17
+48819,Luca Sharp,San Bernardino,quaderno,accessori,18,50.08,true,2024-12-09
+22319,Louis Owens,Indianapolis,matita,accessori,30,112.71,false,2024-05-16
+49520,Lori Garner,Evansville,penna,cancelleria,41,53.29,true,2024-12-25
+47566,Adalyn Perez,Grand Rapids,quaderno,accessori,24,117.33,false,2024-12-15
+28460,Brenda Hall,Sandy Springs,libro,cancelleria,11,179.67,false,2024-11-27
+88841,Betty Hubbard,Denver,penna,cancelleria,24,80.48,true,2024-02-06
+35993,Patrick Davis,Cleveland,libro,accessori,23,44.64,true,2024-11-07
+92988,Kathryn Graham,Philadelphia,quaderno,accessori,14,199.51,false,2024-11-21
+90593,Susan Stevens,Nashville,zaino,accessori,43,102.4,false,2024-03-28
+85939,Madison Moore,Dallas,quaderno,accessori,18,19.09,true,2024-09-30
+10358,Maverick Lawson,Los Angeles,libro,cancelleria,45,10.38,true,2024-05-05
+80840,Kevin Watson,Los Angeles,penna,cancelleria,44,22.82,true,2024-03-24
+84227,James Morris,Fresno,matita,accessori,42,125.86,false,2024-08-24
+23431,Maxwell Rogers,Raleigh,quaderno,cancelleria,5,158.62,false,2024-07-13
+71010,Carl Rivera,St. Petersburg,penna,cancelleria,39,85.01,true,2024-05-18
+96568,Ashley Daugherty,Portland,zaino,cancelleria,41,13.64,true,2024-11-23
+33087,Heather Hill,Seattle,zaino,cancelleria,11,76.94,true,2024-12-18
+22417,Sebastian Bishop,Naperville,zaino,cancelleria,35,199.23,false,2024-10-12
+61589,Eva Smith,Indianapolis,penna,accessori,47,106.29,false,2024-04-22
+50735,Judith McDonald,Indianapolis,quaderno,cancelleria,16,194.24,false,2024-12-16
+36382,Elena Patel,Sacramento,penna,accessori,11,172.3,false,2024-06-15
+84886,Christina Lee,Fort Worth,penna,accessori,30,3.28,true,2024-01-29
+91198,Brody Richardson,Philadelphia,matita,accessori,25,144.42,false,2024-04-27
+74000,Melissa Foster,Irvine,matita,accessori,18,136.66,false,2024-01-17
+29785,Cecilia Donovan,San Antonio,quaderno,cancelleria,41,107.86,false,2024-06-10
+90733,Joshua Miller,Tucson,matita,cancelleria,45,54.1,true,2024-07-24
+43504,Sandra Martinez,Austin,zaino,accessori,36,128.55,false,2024-05-17
+8331,Charlotte Taylor,Oakland,matita,accessori,15,23.2,true,2024-02-03
+31021,Diane Castillo,Nashville,zaino,cancelleria,44,87.52,true,2024-04-18
+5207,Gemma Henry,Nashville,quaderno,accessori,21,91.29,true,2024-10-17
+42347,Alice Watson,Anaheim,penna,accessori,50,190.81,false,2024-06-10
+53581,Presley Miller,Corpus Christi,penna,cancelleria,50,175.29,false,2024-04-18
+36093,George Johnson,Seattle,matita,accessori,4,53.41,true,2024-12-01
+9675,John White,Grand Rapids,zaino,cancelleria,15,100.62,false,2024-09-12
+28653,Kimberly Baker,San Bernardino,libro,accessori,3,36.55,true,2024-07-21
+75341,Robert Foster,Columbus,libro,cancelleria,21,182.61,false,2024-11-25
+95098,Walter Robinson,Charlotte,libro,cancelleria,26,174.23,false,2024-08-22
+42245,Jacqueline Robinson,Nashville,penna,accessori,18,60.39,true,2024-03-14
+28869,Brenda Thompson,Las Vegas,penna,cancelleria,5,128.15,false,2024-05-15
+86909,Julie Henderson,Phoenix,zaino,cancelleria,14,122.19,false,2024-03-12
+66435,Betty Medina,Los Angeles,matita,accessori,37,31.42,true,2024-05-06
+52856,Matthew Mendez,Sacramento,libro,cancelleria,46,152.74,false,2024-10-14
+85259,Carol Smith,Sacramento,zaino,cancelleria,21,108.34,false,2024-10-02
+61142,Sawyer Watkins,Seattle,zaino,accessori,14,155.95,false,2024-05-14
+19726,Dennis Gonzalez,Baton Rouge,matita,accessori,42,106.54,false,2024-10-26
+35718,Ann Kelley,Denver,zaino,cancelleria,32,1.11,true,2024-08-07
+19301,Gabriel Lewis,Houston,matita,cancelleria,26,65.51,true,2024-10-25
+33325,Harold Jackson,San Francisco,quaderno,accessori,42,4.88,true,2024-07-23
+98647,Pamela Wright,Cleveland,matita,accessori,30,185.89,false,2024-07-04
+74579,Christine Silva,Columbus,libro,cancelleria,10,175.87,false,2024-04-22
+71644,Jasmine Sanders,Los Angeles,libro,cancelleria,17,166.5,false,2024-03-11
+35438,Jacob Anderson,Atlanta,matita,cancelleria,9,62.2,true,2024-09-17
+98912,June Sanchez,Baton Rouge,quaderno,cancelleria,16,12.53,true,2024-09-09
+77622,Michael Kennedy,Austin,quaderno,cancelleria,48,175.72,false,2024-02-16
+57155,Cheryl Medina,Philadelphia,libro,accessori,36,189.44,false,2024-01-25
+77484,Keith Hess,Columbus,quaderno,cancelleria,35,18.05,true,2024-02-26
+53350,Chloe Ford,Phoenix,zaino,cancelleria,17,97.71,true,2024-03-19
+48447,Savannah Cook,Oakland,penna,cancelleria,48,14.77,true,2024-11-17
+29746,John Young,Columbus,zaino,accessori,38,152.36,false,2024-03-22
+19131,Andrew Robinson,Glendale,libro,cancelleria,28,153.4,false,2024-12-14
+67784,Sara Graham,New Orleans,quaderno,accessori,38,26.55,true,2024-08-04
+65686,Ann Clark,Jacksonville,matita,accessori,26,95.58,true,2024-11-01
+12915,Ezra Garza,Corpus Christi,penna,cancelleria,24,110.41,false,2024-02-02
+7175,Brandon Thomas,Houston,matita,cancelleria,15,53.75,true,2024-07-16
+15371,Carol Adams,Nashville,libro,accessori,9,174.61,false,2024-07-14
+21033,Sarah Davis,Baton Rouge,quaderno,accessori,33,85.2,true,2024-11-01
+83240,Susan Gibson,Nashville,matita,accessori,32,43.15,true,2024-08-27
+21969,Daniel Rodriguez,San Diego,matita,accessori,6,108.32,false,2024-09-27
+90192,Ronald Hayes,Riverside,penna,accessori,49,146.26,false,2024-05-08
+56333,Liam Martinez,San Diego,penna,cancelleria,4,41.03,true,2024-10-10
+79172,William Conner,Pittsburgh,quaderno,cancelleria,8,63.03,true,2024-01-06
+9326,Isabella Turner,San Antonio,penna,cancelleria,10,199.03,false,2024-12-14
+51432,Charles Evans,St. Petersburg,matita,cancelleria,41,130.33,false,2024-02-28
+51019,William Reynolds,Cincinnati,matita,accessori,11,88.18,true,2024-12-15
+79104,Douglas White,Cincinnati,libro,cancelleria,44,104.0,false,2024-10-01
+62348,Benjamin Robertson,Yonkers,matita,cancelleria,28,25.08,true,2024-05-16
+70352,Rebecca Walker,Indianapolis,quaderno,cancelleria,39,45.71,true,2024-11-24
+33953,Linda Coleman,Syracuse,zaino,cancelleria,5,68.28,true,2024-06-23
+73512,Jayden Collins,Chicago,libro,cancelleria,25,118.07,false,2024-02-27
+2504,Kevin Olson,Cincinnati,libro,cancelleria,25,46.79,true,2024-05-30
+90166,Michelle Henderson,Charlotte,quaderno,cancelleria,39,44.82,true,2024-08-10
+95466,Amanda Adams,Baltimore,quaderno,cancelleria,30,15.13,true,2024-03-21
+16014,Charles Robinson,El Paso,penna,cancelleria,34,126.59,false,2024-08-20
+90353,Linda Lee,Chicago,libro,accessori,17,46.56,true,2024-01-02
+71381,Barbara Gonzales,Memphis,penna,cancelleria,36,181.18,false,2024-05-14
+99419,Robert Miller,Pittsburgh,matita,cancelleria,1,172.07,false,2024-09-13
+35973,Isla Scott,Los Angeles,libro,accessori,44,15.1,true,2024-04-01
+85012,Ruth Nelson,Los Angeles,libro,accessori,47,48.36,true,2024-09-16
+45587,Sophia Mckenzie,Joliet,zaino,cancelleria,8,134.13,false,2024-02-24
+15621,Donna Cooper,Fort Worth,libro,cancelleria,44,43.63,true,2024-11-16
+39469,Linda Scott,Nashville,matita,accessori,35,27.33,true,2024-06-01
+57985,Sarah Sullivan,Port St. Lucie,penna,cancelleria,49,187.17,false,2024-11-23
+21730,Austin Matthews,Hollywood,penna,accessori,18,114.64,false,2024-09-16
+60470,George Schultz,Corpus Christi,zaino,accessori,50,95.06,true,2024-11-07
+1425,Barbara Jenkins,Reno,matita,cancelleria,42,157.14,false,2024-04-11
+95646,Kevin Watts,Port St. Lucie,penna,cancelleria,22,161.69,false,2024-03-19
+95329,Donald White,Philadelphia,quaderno,cancelleria,8,38.89,true,2024-07-10
+35522,Frances Rice,Port St. Lucie,matita,accessori,19,20.29,true,2024-03-23
+66612,Ronald Kennedy,Rochester,matita,accessori,28,86.78,true,2024-10-03
+24416,Brian Hill,Laredo,zaino,accessori,11,85.29,true,2024-09-28
+67542,Susan Fernandez,San Diego,penna,accessori,30,93.94,true,2024-01-01
+14947,Karen Hayes,Los Angeles,matita,accessori,1,146.09,false,2024-11-02
+82959,Rachel Sanchez,Springfield,penna,cancelleria,47,135.0,false,2024-06-14
+40117,Christopher Kelley,Charlotte,quaderno,cancelleria,47,196.85,false,2024-09-07
+84748,Linda Mitchell,Dallas,zaino,cancelleria,17,20.59,true,2024-01-10
+67540,Betty Richardson,San Antonio,quaderno,accessori,33,81.12,true,2024-02-27
+80818,Melissa Johnson,Austin,zaino,accessori,49,68.52,true,2024-07-04
+27071,Brooklyn West,Eugene,matita,cancelleria,12,172.47,false,2024-06-06
+21032,Ruth Sanchez,Denver,zaino,cancelleria,33,50.48,true,2024-05-02
+50009,Dean Gallagher,Nashville,libro,cancelleria,7,38.85,true,2024-01-30
+22174,Linda Nguyen,New York,penna,cancelleria,41,90.27,true,2024-05-03
+71697,Diane Schultz,Austin,penna,accessori,20,84.95,true,2024-10-17
+70514,David Green,Austin,libro,cancelleria,41,56.43,true,2024-02-10
+1074,Scott Terry,Indianapolis,quaderno,accessori,33,50.71,true,2024-02-13
+79504,Hannah Lane,Philadelphia,libro,cancelleria,39,184.73,false,2024-09-05
+43487,Joseph Martinez,Denver,matita,accessori,13,89.18,true,2024-02-05
+65042,Ronald Barnes,Columbus,matita,accessori,10,172.41,false,2024-09-29
+3552,Evelyn Stevens,Los Angeles,penna,cancelleria,24,110.51,false,2024-03-05
+15662,Brooklyn Jones,Brooklyn,matita,cancelleria,49,11.07,true,2024-03-06
+48576,Karen Stone,Orlando,penna,accessori,11,199.86,false,2024-12-03
+41306,Rachel Diaz,San Francisco,libro,cancelleria,35,167.37,false,2024-08-31
