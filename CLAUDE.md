@@ -17,9 +17,9 @@ quarto render posts/<slug>/index.qmd   # rendi un singolo file
 - Quarto è l'unico build system: nessun `package.json`, nessun `requirements.txt`. Le dipendenze Python per i post computazionali (`duckdb`, `pandas`, `altair`, `tabulate`, `humanize`, `nbformat`, `jupyter`) sono installate solo in CI (vedi `.github/workflows/publish.yml`); per rendere quei post in locale vanno installate a mano.
 - La CI usa Quarto **1.7.32** — allineare la versione locale per evitare diff spurie.
 
-## Pubblicazione
+## Pubblicazione, docs/ e _freeze/
 
-Il push su `main` fa scattare `.github/workflows/publish.yml`, che rende il sito e pubblica sul branch `gh-pages` (`quarto-actions/publish`). Non serve buildare a mano per pubblicare: basta committare i sorgenti e pushare.
+@AGENTS.md
 
 ## Struttura
 
@@ -32,10 +32,6 @@ Il push su `main` fa scattare `.github/workflows/publish.yml`, che rende il sito
 - `include/` — snippet riusabili (`rss.html`, `_table-python.qmd`).
 - `_extensions/` — estensioni Quarto (fontawesome, lightbox).
 - `risorse/` — asset globali (favicon, immagini social); `images/` — immagini della home.
-
-## docs/ è output generato
-
-`docs/` è la cartella di output di Quarto (`output-dir: docs`), committata nel repo ma **rigenerata** a ogni `quarto render`. Non modificare mai i file in `docs/` a mano: vanno editati i sorgenti `.qmd`/`.md` e poi rigenerati.
 
 ## Aggiungere un post
 
@@ -52,10 +48,6 @@ Il push su `main` fa scattare `.github/workflows/publish.yml`, che rende il sito
    ---
    ```
 3. `draft: true` tiene il post fuori dalle pagine-listing finché non è pronto.
-
-## freeze / _freeze
-
-`freeze: auto` (in `_metadata.yml`) memorizza in `_freeze/` l'output dei blocchi di codice, così i post computazionali non vengono rieseguiti se il sorgente non cambia. `_freeze/` è versionata: la CI riusa quegli output, perché non ha R né i `*.parquet` esclusi da git. Dopo aver modificato un post con codice va reso in locale e va committata anche la sua cartella in `_freeze/`; se un post con codice non si aggiorna come atteso, l'output potrebbe essere congelato.
 
 ## Note operative
 
