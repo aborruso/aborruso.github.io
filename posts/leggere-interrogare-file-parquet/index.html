@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="it" xml:lang="it" dir="ltr"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Andrea Borruso">
+<meta name="author" content="Davide Taibi">
+<meta name="description" content="Tanti modi a partire dai dati di OpenCoesione">
+
+<title>Come leggere un file Parquet – aborruso’s website</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js" integrity="sha512-bLT0Qm9VnAYZDflyKcBaQ2gg0hSYNQrJ8RilYldYQ1FxQYoCLtUjuuRuZo+fjqhx/qtq/1itJ0C2ejDxltZVFg==" crossorigin="anonymous"></script><script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../risorse/favicon.png" rel="icon" type="image/png">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-1fa5983594c3f663b921ef460d3f6892.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "Nessun risultato",
+    "search-matching-documents-text": "documenti trovati",
+    "search-copy-link-title": "Copiare il link nella ricerca",
+    "search-hide-matches-text": "Nascondere i risultati aggiuntivi",
+    "search-more-match-text": "ci sono altri risultati in questo documento",
+    "search-more-matches-text": "ulteriori risultati in questo documento",
+    "search-clear-button-title": "Pulire",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancellare",
+    "search-submit-button-title": "Inviare",
+    "search-label": "Ricerca"
+  }
+}</script>
+<style>
+
+      .quarto-title-block .quarto-title-banner h1,
+      .quarto-title-block .quarto-title-banner h2,
+      .quarto-title-block .quarto-title-banner h3,
+      .quarto-title-block .quarto-title-banner h4,
+      .quarto-title-block .quarto-title-banner h5,
+      .quarto-title-block .quarto-title-banner h6
+      {
+        color: #ffffff;
+      }
+
+      .quarto-title-block .quarto-title-banner {
+        color: #ffffff;
+      }
+</style>
+<link rel="alternate" type="application/rss+xml" title="Il blog del sito di Andrea Borruso" href="https://aborruso.github.io/blog.xml">
+<script type="module" src="../../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" integrity="sha512-c3Nl8+7g4LMSTdrm621y7kf9v3SDPnhxLNhcjFJbKECVnmZHTdo+IRO05sNLTH/D3vA6u1X32ehoLC7WFVdheg==" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+
+
+<link rel="stylesheet" href="../../styles.css">
+<meta property="og:title" content="Come leggere un file Parquet – aborruso’s website">
+<meta property="og:description" content="Un esempio con i dati di OpenCoesione">
+<meta property="og:image" content="https://aborruso.github.io/posts/leggere-interrogare-file-parquet/images/dbeaver_05.png">
+<meta property="og:site_name" content="aborruso's website">
+<meta property="og:locale" content="it_IT">
+<meta property="og:image:height" content="793">
+<meta property="og:image:width" content="1280">
+<meta name="twitter:title" content="Come leggere un file Parquet – aborruso’s website">
+<meta name="twitter:description" content="Un esempio con i dati di OpenCoesione">
+<meta name="twitter:image" content="https://aborruso.github.io/posts/leggere-interrogare-file-parquet/images/dbeaver_05.png">
+<meta name="twitter:creator" content="@aborruso">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image-height" content="793">
+<meta name="twitter:image-width" content="1280">
+</head>
+
+<body class="floating nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+            <div id="quarto-search" class="" title="Ricerca"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Attiva/disattiva la navigazione" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../blog.html"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../til.html"> 
+<span class="menu-text">TIL</span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default toc-left page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">Come leggere un file Parquet</h1>
+                  <div>
+        <div class="description">
+          Tanti modi a partire dai dati di OpenCoesione
+        </div>
+      </div>
+                          <div class="quarto-categories">
+                <div class="quarto-category">duckdb</div>
+                <div class="quarto-category">parquet</div>
+                <div class="quarto-category">sql</div>
+              </div>
+                  </div>
+  </div>
+    
+  <div class="quarto-title-meta-author">
+    <div class="quarto-title-meta-heading">Autori</div>
+    <div class="quarto-title-meta-heading">Affiliazioni</div>
+    
+      <div class="quarto-title-meta-contents">
+      <p class="author"><a href="https://twitter.com/aborruso">Andrea Borruso</a> </p>
+    </div>
+    <div class="quarto-title-meta-contents">
+          <p class="affiliation">
+              <a href="https://ondata.it">
+              Associazione onData
+              </a>
+            </p>
+        </div>
+      <div class="quarto-title-meta-contents">
+      <p class="author"><a href="https://www.linkedin.com/in/davide-taibi-b6825113/">Davide Taibi</a> </p>
+    </div>
+    <div class="quarto-title-meta-contents">
+          <p class="affiliation">
+              <a href="https://www.itd.cnr.it/">
+              Istituto per le Tecnologie Didattiche - CNR
+              </a>
+            </p>
+        </div>
+    </div>
+
+  <div class="quarto-title-meta">
+
+        
+      <div>
+      <div class="quarto-title-meta-heading">Data di Pubblicazione</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">22 febbraio 2024</p>
+      </div>
+    </div>
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">In questa pagina</h2>
+   
+  <ul>
+  <li><a href="#introduzione" id="toc-introduzione" class="nav-link active" data-scroll-target="#introduzione">Introduzione</a></li>
+  <li><a href="#lesempio-di-opencoesione" id="toc-lesempio-di-opencoesione" class="nav-link" data-scroll-target="#lesempio-di-opencoesione">L’esempio di OpenCoesione</a></li>
+  <li><a href="#come-leggere-un-file-parquet" id="toc-come-leggere-un-file-parquet" class="nav-link" data-scroll-target="#come-leggere-un-file-parquet">Come leggere un file Parquet</a>
+  <ul class="collapse">
+  <li><a href="#al-doppio-click" id="toc-al-doppio-click" class="nav-link" data-scroll-target="#al-doppio-click">Al doppio click</a></li>
+  <li><a href="#con-un-client-visuale-sql" id="toc-con-un-client-visuale-sql" class="nav-link" data-scroll-target="#con-un-client-visuale-sql">Con un client visuale SQL</a></li>
+  <li><a href="#a-riga-di-comando-con-duckdb" id="toc-a-riga-di-comando-con-duckdb" class="nav-link" data-scroll-target="#a-riga-di-comando-con-duckdb">A riga di comando con DuckDB</a></li>
+  <li><a href="#a-riga-di-comando-con-visidata" id="toc-a-riga-di-comando-con-visidata" class="nav-link" data-scroll-target="#a-riga-di-comando-con-visidata">A riga di comando con VisiData</a></li>
+  <li><a href="#accesso-tramite-python" id="toc-accesso-tramite-python" class="nav-link" data-scroll-target="#accesso-tramite-python">Accesso tramite Python</a></li>
+  <li><a href="#accesso-observable" id="toc-accesso-observable" class="nav-link" data-scroll-target="#accesso-observable">Accesso Observable</a></li>
+  </ul></li>
+  <li><a href="#note-finali" id="toc-note-finali" class="nav-link" data-scroll-target="#note-finali">Note finali</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/aborruso/aborruso.github.io/edit/main/posts/leggere-interrogare-file-parquet/index.qmd" class="toc-action"><i class="bi bi-github"></i>Modifica questa pagina</a></li><li><a href="https://github.com/aborruso/aborruso.github.io/issues/new" class="toc-action"><i class="bi empty"></i>Segnala un problema</a></li></ul></div></nav>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content quarto-banner-title-block" id="quarto-document-content">
+
+
+
+
+
+<section id="introduzione" class="level2">
+<h2 class="anchored" data-anchor-id="introduzione">Introduzione</h2>
+<p>In questa piccola guida, ti porteremo per mano alla scoperta del <strong>formato Parquet</strong> e ti spiegheremo cos’è. Potresti preferirlo al buon vecchio formato <code>CSV</code>, visto che può rendere la tua vita con i dati un po’ <strong>più facile</strong> e molto <strong>più veloce</strong>.<br></p>
+<p>È un formato di archiviazione ottimizzato per lavorare con <strong>dati complessi</strong> e <strong>voluminosi</strong>. A differenza del CSV - che <strong>memorizza</strong> i dati <strong>per riga</strong> - <strong>Parquet organizza i dati per colonne</strong>.</p>
+<p>Immagina di avere una tabella con le 4 colonne <code>ID</code>, <code>Nome</code>, <code>Età</code>, <code>E-mail</code>. Come differisce l’<strong>accesso</strong> ai <strong>dati</strong> tra un file CSV e un file Parquet?</p>
+<p>In un file <code>CSV</code>, se vuoi accedere soltanto alla colonna <code>Età</code> per tutte le righe, <strong>il sistema deve leggere l’intero file</strong>, riga per riga, per estrarre l’informazione relativa.<br> Questo processo può essere piuttosto inefficiente, soprattutto con grandi volumi di dati, perché comporta la lettura di molti dati inutili (quelli delle colonne <code>ID</code>, <code>Nome</code> e <code>E-mail</code>).</p>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>tabella.csv</strong></pre>
+</div>
+<div class="sourceCode" id="cb1" data-filename="tabella.csv"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>ID,Nome,Età,E-mail</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>1,Mario Rossi,30,mario.rossi@email.com</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>2,Laura Bianchi,25,laura.bianchi@email.com</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>...</span></code><button title="Copia negli appunti" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Viceversa ad un file <code>Parquet</code>, essendo organizzato <strong>per colonne</strong>, si può accedere direttamente, e anche esclusivamente, alla colonna <code>Età</code>, <strong>senza dover leggere anche le altre colonne</strong>.<br> Qui sotto un esempio, in si vede per accedere alla colonna <code>Età</code>, si possono saltare tutte le altre e leggere soltanto quella.</p>
+<div class="code-with-filename">
+<div class="code-with-filename-file">
+<pre><strong>tabella.parquet</strong></pre>
+</div>
+<div class="sourceCode" id="cb2" data-filename="tabella.parquet"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="an">ID:</span><span class="co"> 1,2,...</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">Nome:</span><span class="co"> Mario Rossi,Laura Bianchi,...</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">Età:</span><span class="co"> 30,25,...</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="an">E-mail:</span><span class="co"> mario.rossi@email.com,laura.bianchi@email.com,...</span></span></code><button title="Copia negli appunti" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Questo rende l’accesso ai dati molto più veloce ed efficiente.</p>
+</section>
+<section id="lesempio-di-opencoesione" class="level2">
+<h2 class="anchored" data-anchor-id="lesempio-di-opencoesione">L’esempio di OpenCoesione</h2>
+<p><a href="https://opencoesione.gov.it/"><strong>OpenCoesione</strong></a> è un progetto nazionale il cui obiettivo è <strong>promuovere</strong> <strong>trasparenza</strong>, <strong>collaborazione</strong> e <strong>partecipazione</strong> riguardo alle <strong>politiche</strong> di <strong>coesione</strong> nel paese.</p>
+<p>È da sempre uno dei progetti di riferimento per l’<strong>apertura dei dati</strong> in Italia, che <strong>ha fatto sempre scuola</strong>.<br> E lo ha fatto ancora una volta: dal <a href="https://opencoesione.gov.it/it/news/opendata-rilasciati-dataset-formato-parquet/">21 febbraio 2024 ha iniziato a <strong>pubblicare</strong></a> la <strong>propria banca dati</strong> anche in <strong>formato</strong> <strong>Parquet</strong>.</p>
+<p>Ed è probabilmente il <strong>primo progetto italiano di una Pubblica Amministrazione a farlo</strong>, e sicuramente il primo con una banca dati di questa ricchezza e dimensione.</p>
+<p>➡️ Stiamo parlando del catalogo dei <strong>Progetti con tracciato esteso</strong>, disponibile qui, anche in formato Parquet: <a href="https://opencoesione.gov.it/it/opendata/#!progetti_section" class="uri">https://opencoesione.gov.it/it/opendata/#!progetti_section</a></p>
+<p>Abbiamo sottolineato come il <strong>formato <code>Parquet</code></strong> sia molto <strong>più efficiente</strong> per l’accesso e l’analisi dei dati, rispetto al <strong><code>CSV</code></strong>.<br> Questa caratteristica è molto evidente, soprattutto per tabelle molto grandi, come questa dei <strong>progetti</strong> di <a href="https://opencoesione.gov.it/it/opendata/#!progetti_section"><strong>OpenCoesione</strong></a>, composta da circa <code>2.000.000 di righe x 200 colonne</code>.</p>
+<p>È possibile ad esempio interrogarla, per avere restituito il <strong>totale di finanziamento pubblico</strong> per ogni <strong>ciclo di finanziamento</strong> (vedi <a href="#tbl-cicli" class="quarto-xref">Tabella&nbsp;1</a>), e avere la risposta <strong>in 0,07 secondi</strong>.</p>
+<div class="cell" data-execution_count="2">
+<div id="tbl-cicli" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="2">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-cicli-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabella&nbsp;1: totale di finanziamento pubblico per ciclo di finanziamento
+</figcaption>
+<div aria-describedby="tbl-cicli-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display" data-execution_count="2">
+<style type="text/css">
+#T_69fe5 th.col1 {
+  text-align: right;
+}
+#T_69fe5_row0_col1, #T_69fe5_row1_col1, #T_69fe5_row2_col1, #T_69fe5_row3_col1 {
+  text-align: right;
+}
+</style>
+
+<table id="T_69fe5" class="do-not-create-environment cell caption-top table table-sm table-striped small" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th id="T_69fe5_level0_col0" class="col_heading level0 col0" data-quarto-table-cell-role="th">Ciclo</th>
+<th id="T_69fe5_level0_col1" class="col_heading level0 col1" data-quarto-table-cell-role="th">Totale finanziamento pubblico (€)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td id="T_69fe5_row0_col0" class="data row0 col0">Ciclo di programmazione 2000-2006</td>
+<td id="T_69fe5_row0_col1" class="data row0 col1">17.667.666.307,18</td>
+</tr>
+<tr class="even">
+<td id="T_69fe5_row1_col0" class="data row1 col0">Ciclo di programmazione 2007-2013</td>
+<td id="T_69fe5_row1_col1" class="data row1 col1">101.629.942.347,96</td>
+</tr>
+<tr class="odd">
+<td id="T_69fe5_row2_col0" class="data row2 col0">Ciclo di programmazione 2014-2020</td>
+<td id="T_69fe5_row2_col1" class="data row2 col1">154.061.098.680,89</td>
+</tr>
+<tr class="even">
+<td id="T_69fe5_row3_col0" class="data row3 col0">Ciclo di programmazione 2021-2027</td>
+<td id="T_69fe5_row3_col1" class="data row3 col1">7.465.189.173,71</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<p>E questa rapidità si ottiene sul proprio computer di lavoro, <strong>senza</strong> che sia necessario mettere in campo <strong>risorse</strong> di <strong>calcolo</strong> particolarmente potenti e dispendiose sul <strong><em>cloud</em></strong>.<br> O <strong>senza</strong> che sia necessario <strong>importare</strong> il <strong>file</strong> in un <strong>database</strong> <strong>relazionale</strong>, con tutte le operazioni di trasformazione e pulizia dei dati che questo comporta evitando anche l’installazione e la configurazione di un db relazionale.</p>
+</section>
+<section id="come-leggere-un-file-parquet" class="level2">
+<h2 class="anchored" data-anchor-id="come-leggere-un-file-parquet">Come leggere un file Parquet</h2>
+<p>Se non hai mai sentito parlare di questo formato, probabilmente penserai che per te sia impossibile usarlo per leggere, filtrare, analizzare, ecc. i dati di OpenCoesione. Penserai che è un formato solo per “tecnici”.<br> Niente di più sbagliato! Leggere un file Parquet è <strong>facile</strong> e <strong>veloce</strong>, e paradossalmente è più <strong>necessario</strong> l’<strong>aiuto</strong> di un <strong>tecnico</strong> per leggere <strong>un file <code>CSV</code> di 4,5 Gigabyte</strong> (come quello dei progetti di OpenCoesione). Per la gran parte degli utenti è infatti impossibile leggere un file di queste dimensioni, anche con un buon Personal Computer.<br> E non pensare di utilizzare programmi come <strong>Excel</strong>, hanno un <strong>limite</strong> di circa <strong>1.000.000 di righe</strong> per foglio di lavoro (tante ma non sufficienti nel nostro caso in cui ne abbiamo circa 2.000.000).</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Nota bene
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Un file di queste dimensioni, aldilà del formato, deve essere gestito con attenzione e con un minimo di competenza.</p>
+</div>
+</div>
+<section id="al-doppio-click" class="level3">
+<h3 class="anchored" data-anchor-id="al-doppio-click">Al doppio click</h3>
+<p>Per visualizzare un file Parquet con un semplice doppio click, puoi usare <a href="https://www.tadviewer.com/"><strong>Tad</strong></a>, un visualizzatore di file Parquet (e anche <code>CSV</code>, <a href="https://www.sqlite.org"><code>SQLite</code></a> e <a href="http://duckdb.org/"><code>DuckDB</code></a>) <em>open source</em>, gratuito e disponibile per Windows, Mac e Linux.</p>
+<p>Una volta installato, basterà fare doppio click sul file per aprirlo e visualizzarne il contenuto (vedi <a href="#fig-tad" class="quarto-xref">Figura&nbsp;1</a>). Questo di OpenCoesione è un file grande e sarà necessario qualche secondo.</p>
+<div id="fig-tad" class="lightbox quarto-float quarto-figure quarto-figure-center anchored" alt="esempio di visualizzazione e filtro dati con Tad">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-tad-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/tad_02.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figura&nbsp;1: esempio di visualizzazione e filtro dati con TAD"><img src="images/tad_02.png" class="img-fluid figure-img" alt="esempio di visualizzazione e filtro dati con Tad"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-tad-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;1: esempio di visualizzazione e filtro dati con <a href="https://www.tadviewer.com/">TAD</a>
+</figcaption>
+</figure>
+</div>
+<p>Tra le funzionalità di Tad c’è anche la possibilità di <strong>filtrare</strong> i dati. Nell’immagine di sopra:</p>
+<ol type="1">
+<li>il filtro applicato;</li>
+<li>il modulo per costruire il filtro;</li>
+<li>il mini report sul numero di righe filtrate.</li>
+</ol>
+</section>
+<section id="con-un-client-visuale-sql" class="level3">
+<h3 class="anchored" data-anchor-id="con-un-client-visuale-sql">Con un client visuale SQL</h3>
+<p><strong><code>SQL</code></strong> è uno dei linguaggi più diffusi e standard per l’interrogazione e la manipolazione dei dati. È <strong>nato 50 anni fa</strong>, quindi c’è un gran numero di libri, <em>tutorial</em>, corsi, forum, <em>cheatsheet</em>, ecc. per imparare a usarlo, e ci sono centinaia di applicazioni, librerie, <em>framework</em>, dedicati.</p>
+<p><strong>Un file <code>Parquet</code> è interrogabile con <code>SQL</code></strong>, quindi tutti possono usarlo per interrogare e analizzare i dati in questo formato.</p>
+<p>Un’<strong>applicazione SQL “visuale”</strong>, <em>open source</em> e multi-piattaforma, che puoi usare per interrogare un file Parquet è <a href="https://dbeaver.io/"><strong>DBeaver</strong></a>. Questi i passi che dovrai seguire per interrogare un file Parquet con DBeaver:</p>
+<ul>
+<li>scaricarla e installarla (<a href="https://dbeaver.io/download/" class="uri">https://dbeaver.io/download/</a>);</li>
+<li>lanciarla, aprire il menu <code>Database</code> e selezionare <code>New Database Connection</code>;</li>
+<li>cercare <code>DuckDB</code>, selezionarlo e fare click su <code>Next</code>;</li>
+</ul>
+<div id="fig-dbeaver" class="quarto-float quarto-figure quarto-figure-center anchored" alt="DBeaver - selezionare DuckDB come database">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dbeaver-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="images/dbeaver_01.png" class="img-fluid figure-img" alt="DBeaver - selezionare DuckDB come database">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dbeaver-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2: DBeaver - selezionare DuckDB come database
+</figcaption>
+</figure>
+</div>
+<ul>
+<li>impostare <code>:memory:</code> come <code>Path</code>;</li>
+</ul>
+<div id="fig-dbeaver" class="quarto-float quarto-figure quarto-figure-center anchored" alt="DBeaver - impostazione path DuckDB">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dbeaver-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="images/dbeaver_02.png" class="img-fluid figure-img" alt="DBeaver - impostazione path DuckDB">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dbeaver-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3: DBeaver - impostazione path DuckDB
+</figcaption>
+</figure>
+</div>
+<ul>
+<li>fare click su <code>Test Connection</code>, che verificherà la necessità di installare eventuali componenti mancanti. Se manca qualcosa, installarla facendo click su <code>Download</code>.</li>
+</ul>
+<p>A questo punto, nel riquadro di sinistra “<em>Database Navigator</em>” dovrebbe apparire una connessione al database DuckDB <code>memory</code>.</p>
+<div id="fig-dbeaver" class="lightbox quarto-float quarto-figure quarto-figure-center anchored" alt="DBeaver - riquadro Database">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dbeaver-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/dbeaver_04.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figura&nbsp;4: DBeaver - riquadro Database"><img src="images/dbeaver_04.png" class="img-fluid figure-img" alt="DBeaver - riquadro Database"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dbeaver-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;4: DBeaver - riquadro Database
+</figcaption>
+</figure>
+</div>
+<p>Per lanciare una <em>query</em> non ti resta che fare <em>click</em> con il pulsante destro del <em>mouse</em> su <code>memory</code>, selezionare <code>SQL Editor</code>, poi <code>New SQL script</code> e scrivere la tua prima <em>query</em>, per leggere ad esempio le prime 5 righe del file <code>Parquet</code>:</p>
+<div class="sourceCode" id="annotated-cell-3"><pre class="sourceCode sql code-annotation-code code-with-copy code-annotated"><code class="sourceCode sql"><span id="annotated-cell-3-1"><a href="#annotated-cell-3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span>  <span class="op">*</span></span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-3" data-target-annotation="1" onclick="event.preventDefault();">1</a><span id="annotated-cell-3-2" class="code-annotation-target"><a href="#annotated-cell-3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> <span class="ot">"c:\tmp\progetti_esteso_20230831.parquet"</span></span>
+<span id="annotated-cell-3-3"><a href="#annotated-cell-3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">LIMIT</span> <span class="dv">5</span></span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code><button title="Copia negli appunti" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<dl class="code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-3" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-3" data-code-lines="2" data-code-annotation="1">Per puntare al file, è stato inserito il percorso del file Parquet.</span>
+</dd>
+</dl>
+<div id="fig-dbeaver" class="lightbox quarto-float quarto-figure quarto-figure-center anchored" alt="DBeaver - la prima query">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dbeaver-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/dbeaver_05.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figura&nbsp;5: DBeaver - la prima query"><img src="images/dbeaver_05.png" class="img-fluid figure-img" alt="DBeaver - la prima query"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dbeaver-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;5: DBeaver - la prima query
+</figcaption>
+</figure>
+</div>
+<p>La <em>query</em> di esempio di sopra, con i dati per ciclo di finanziamento di <a href="#tbl-cicli" class="quarto-xref">Tabella&nbsp;1</a>, è invece il risultato di questa <em>query</em>, che puoi provare a lanciare in DBeaver:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> oc_descr_ciclo Ciclo, <span class="fu">SUM</span>(finanz_totale_pubblico) <span class="ot">"Totale finanziamento pubblico (€)"</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> <span class="ot">"C\tmp\progetti_esteso_20230831.parquet"</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">GROUP</span> <span class="kw">BY</span> oc_descr_ciclo</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">ORDER</span> <span class="kw">BY</span> ciclo;</span></code><button title="Copia negli appunti" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</section>
+<section id="a-riga-di-comando-con-duckdb" class="level3">
+<h3 class="anchored" data-anchor-id="a-riga-di-comando-con-duckdb">A riga di comando con DuckDB</h3>
+<p>Se preferisci lavorare da riga di comando, puoi usare lo straordinario <a href="https://duckdb.org/"><strong>DuckDB</strong></a>, un sistema di gestione di database relazionali (RDBMS), che supporta il formato Parquet.</p>
+<p>Per installarlo, puoi seguire le istruzioni disponibili qui: <a href="https://duckdb.org/docs/installation" class="uri">https://duckdb.org/docs/installation</a>.</p>
+<p>Per usarlo non ti resta che lanciare il comando <code>duckdb</code> e scrivere la tua prima <em>query</em>.</p>
+<p>Potrebbe essere diversa dalle precedenti, come quella <strong>comodissima</strong> per avere un <strong>riepilogo rapido</strong> dei <strong>dati</strong>, basata sul comando <a href="https://duckdb.org/docs/guides/meta/summarize.html"><code>SUMMARIZE</code></a> di DuckDB: restituisce per ogni campo, il tipo di campo e una ricca serie di calcoli, il numero di valori distinti, la percentuali di valori nulli, il minimo, il massimo, la media, ecc..<br> Qui sotto la sintassi della <em>query</em> e un esempio di <em>output</em> in <a href="#fig-duckdb" class="quarto-xref">Figura&nbsp;6</a>.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>SUMMARIZE <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> <span class="st">'./progetti_esteso_20231231.parquet'</span>;</span></code><button title="Copia negli appunti" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div id="fig-duckdb" class="lightbox quarto-float quarto-figure quarto-figure-center anchored" alt="Esempio di output del comando SUMMARIZE">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-duckdb-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/duckdb-summarize.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figura&nbsp;6: Esempio di output del comando SUMMARIZE"><img src="images/duckdb-summarize.png" class="img-fluid figure-img" alt="Esempio di output del comando SUMMARIZE"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-duckdb-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;6: Esempio di <em>output</em> del comando <code>SUMMARIZE</code>
+</figcaption>
+</figure>
+</div>
+<p>È un comando di grande comodità, che si può usare ad esempio per sapere <strong>quali</strong> sono le <strong>colonne</strong> che hanno <strong>meno del 10% di valori nulli</strong>:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> (summarize <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> <span class="st">'./progetti_esteso_20231231.parquet'</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>null_percentage <span class="op">&lt;</span><span class="dv">10</span>;</span></code><button title="Copia negli appunti" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Sono <strong>86 colonne su circa 200</strong> e si potrebbe scegliere di concentrarsi su questo campione più ristretto e velocizzare ulteriormente le operazioni.</p>
+<p>E sempre da <code>SUMMARIZE</code> ci si può fare un’idea delle colonne più “datose”, ovvero quelle con <strong>meno valori distinti</strong>, che sono spesso quelle più interessanti per fare analisi e visualizzazioni, perché consentono di definire categorie (le regioni, il settore, la natura, ecc.).</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">SELECT</span> <span class="op">*</span> <span class="kw">FROM</span> (summarize <span class="kw">select</span> <span class="op">*</span> <span class="kw">from</span> <span class="st">'./progetti_esteso_20231231.parquet'</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">WHERE</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>approx_unique <span class="op">&lt;</span><span class="dv">30</span>;</span></code><button title="Copia negli appunti" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Nota
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><code>SUMMARIZE</code> restituisce in realtà un <strong>valore approssimativo</strong>, ma molto vicino al reale, dei valori distinti. Questo per ottimizzare i tempi di esecuzione.</p>
+</div>
+</div>
+</section>
+<section id="a-riga-di-comando-con-visidata" class="level3">
+<h3 class="anchored" data-anchor-id="a-riga-di-comando-con-visidata">A riga di comando con VisiData</h3>
+<p><a href="https://ondata.github.io/guidaVisiData/"><strong>VisiData</strong></a> è “il coltellino svizzero per i dati, che probabilmente non conosci”. E proprio con il formato Parquet se ne ha un’idea.</p>
+<p>Basta scrivere <code>vd nome_file.parquet</code> e premere <kbd>INVIO</kbd>, per aprire il file e iniziare a esplorarlo, filtrarlo, analizzarlo, ecc..<br> Con il file di OpenCoesione ci mette qualche secondo, perché è un file grande, ma poi si può iniziare a esplorarlo e ad esempio avere restituito il totale di finanziamento pubblico per regione.</p>
+<div id="fig-visidata" class="quarto-float quarto-figure quarto-figure-center anchored" alt="VisiData - esplorare un file Parquet">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-visidata-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="images/visidata.png" class="img-fluid figure-img" alt="VisiData - esplorare un file Parquet">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-visidata-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;7: VisiData - esplorare un file Parquet
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="accesso-tramite-python" class="level3">
+<h3 class="anchored" data-anchor-id="accesso-tramite-python">Accesso tramite Python</h3>
+<p>La <a href="#tbl-cicli" class="quarto-xref">Tabella&nbsp;1</a> è generata proprio a partire da codice <strong>Python</strong>, che legge il file Parquet dei progetti di OpenCoesione e ne estrae una sintesi.<br> Un modo comodissimo per farlo è usare la libreria <code>duckdb</code> e il suo metodo <code>query</code>, che permette di eseguire una <em>query</em> <code>SQL</code> e trasformare il risultato in un <code>DataFrame</code> di <code>pandas</code>.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># importa modulo duckdb</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> duckdb</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="co"># definisci la query</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>query<span class="op">=</span> <span class="st">"""</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="st">  SELECT oc_descr_ciclo Ciclo, SUM(finanz_totale_pubblico) "Totale finanziamento pubblico (€)"</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="st">  FROM 'progetti_esteso_20231231.parquet'</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="st">  GROUP BY oc_descr_ciclo</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="st">  ORDER BY ciclo;</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="st">  """</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="co"># esegui la query e trasforma il risultato in un DataFrame</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>riepilogo_finanziamento<span class="op">=</span>duckdb.query(query).df()</span></code><button title="Copia negli appunti" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Ti consigliamo di approfondire nella <a href="https://duckdb.org/docs/api/python/overview.html">documentazione ufficiale dedicata</a>.</p>
+</section>
+<section id="accesso-observable" class="level3">
+<h3 class="anchored" data-anchor-id="accesso-observable">Accesso Observable</h3>
+<p>L’ultima modalità di accesso che ti proponiamo è tramite <a href="https://observablehq.com/"><strong>Observable</strong></a>, una delle più importanti e belle piattaforme/<em>framework</em> per la visualizzazione e l’analisi dei dati.</p>
+<p>È un esempio a nostro avviso significativo, perché mostra come il Parquet sia un formato pronto all’uso per una grandissima varietà di ambienti, linguaggi e strumenti.</p>
+<p>Il linguaggio di programmazione di Observable è <strong>JavaScript</strong>. La prima cosa da fare è caricare il file Parquet, che può essere fatto con la libreria <code>duckdb</code>.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode javascript code-with-copy"><code class="sourceCode javascript"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>db <span class="op">=</span> DuckDBClient<span class="op">.</span><span class="fu">of</span>({</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">progetti</span><span class="op">:</span> <span class="fu">FileAttachment</span>(<span class="st">"progetti_esteso_20231231.parquet"</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>})</span></code><button title="Copia negli appunti" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Nota
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Nella versione di Observable gratuita e <em>online</em>, il limite delle dimensioni di un file è di 50 MB. Ma utilizzando <a href="https://observablehq.com/framework/">Observable Framework</a> o con <a href="https://quarto.org/docs/computations/ojs.html">Quarto</a>, le dimensioni dei file non sono un problema.<br> In ogni caso, è bene evitare di fare caricare nel <code>DOM</code> della pagina web <em>array</em> di dati molto grandi.</p>
+</div>
+</div>
+<p>Poi ad esempio si può interrogare il file, ancora una volta con una <em>query</em> <code>SQL</code>, per avere ad esempio il conteggio dei progetti, per stato del progetto:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode javascript code-with-copy"><code class="sourceCode javascript"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>viewof tbl_stato_proggetti <span class="op">=</span> {</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> data <span class="op">=</span> <span class="cf">await</span> db<span class="op">.</span><span class="fu">query</span>(<span class="vs">`SELECT</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="vs">  OC_STATO_PROGETTO AS "Stato Progetto", count(*) Conteggio FROM progetti</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="vs">  GROUP BY OC_STATO_PROGETTO</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="vs">  ORDER BY Conteggio DESC`</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> Inputs<span class="op">.</span><span class="fu">table</span>(data<span class="op">,</span> {<span class="dt">height</span><span class="op">:</span> <span class="dv">200</span><span class="op">,</span> <span class="dt">layout</span><span class="op">:</span> <span class="st">"auto"</span><span class="op">,</span><span class="dt">locale</span><span class="op">:</span> <span class="st">"it-IT"</span>})</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copia negli appunti" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>In output:</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb10" data-startfrom="282" data-source-offset="-0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 281;"><span id="cb10-282"><a href="#cb10-282" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> <span class="fu">FileAttachment</span>(<span class="st">"observable.csv"</span>)<span class="op">.</span><span class="fu">csv</span>({ <span class="dt">typed</span><span class="op">:</span> <span class="kw">true</span> })</span>
+<span id="cb10-283"><a href="#cb10-283" aria-hidden="true" tabindex="-1"></a>Inputs<span class="op">.</span><span class="fu">table</span>(data<span class="op">,</span>{<span class="dt">locale</span><span class="op">:</span> <span class="st">"it-IT"</span>})</span></code><button title="Copia negli appunti" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-2" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<p>E visto che siamo in un ambiente specializzato per la visualizzazione e l’analisi dei dati, si può anche visualizzare il risultato con un <strong>grafico a barre</strong>.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode javascript code-with-copy"><code class="sourceCode javascript"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>viewof graficoStatoProgetti <span class="op">=</span> {</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> data <span class="op">=</span> <span class="cf">await</span> db<span class="op">.</span><span class="fu">query</span>(<span class="vs">`SELECT</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="vs">  OC_STATO_PROGETTO AS "Stato Progetto", count(*) AS Conteggio FROM progetti</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="vs">  GROUP BY OC_STATO_PROGETTO</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="vs">  ORDER BY Conteggio DESC`</span>)<span class="op">;</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Definisci una funzione di formattazione per il locale "it-IT"</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> formatter <span class="op">=</span> <span class="kw">new</span> <span class="bu">Intl</span><span class="op">.</span><span class="fu">NumberFormat</span>(<span class="st">"it-IT"</span>)<span class="op">.</span><span class="at">format</span><span class="op">;</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Crea il grafico a barre utilizzando Plot con formattazione personalizzata</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>    <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>      Plot<span class="op">.</span><span class="fu">barY</span>(data<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"Stato Progetto"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"Conteggio"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"Stato Progetto"</span>})<span class="op">,</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>    ]<span class="op">,</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>    <span class="dt">width</span><span class="op">:</span> <span class="dv">600</span><span class="op">,</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>    <span class="dt">height</span><span class="op">:</span> <span class="dv">400</span><span class="op">,</span></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">50</span><span class="op">,</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>    <span class="dt">color</span><span class="op">:</span> {</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>      <span class="dt">legend</span><span class="op">:</span> <span class="kw">true</span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>    <span class="dt">x</span><span class="op">:</span> {</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>      <span class="dt">label</span><span class="op">:</span> <span class="st">"Stato Progetto"</span></span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>    <span class="dt">y</span><span class="op">:</span> {</span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>      <span class="dt">label</span><span class="op">:</span> <span class="st">"Conteggio"</span><span class="op">,</span></span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>      <span class="co">// Usa la funzione di formattazione per le etichette dell'asse Y</span></span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>      <span class="dt">tickFormat</span><span class="op">:</span> formatter</span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a>    <span class="dt">style</span><span class="op">:</span> {</span>
+<span id="cb11-30"><a href="#cb11-30" aria-hidden="true" tabindex="-1"></a>      <span class="dt">overflow</span><span class="op">:</span> <span class="st">"visible"</span></span>
+<span id="cb11-31"><a href="#cb11-31" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb11-32"><a href="#cb11-32" aria-hidden="true" tabindex="-1"></a>  })<span class="op">;</span></span>
+<span id="cb11-33"><a href="#cb11-33" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copia negli appunti" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>In output:</p>
+<div class="cell">
+<div class="sourceCode cell-code hidden" id="cb12" data-startfrom="327" data-source-offset="0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 326;"><span id="cb12-327"><a href="#cb12-327" aria-hidden="true" tabindex="-1"></a>viewof graficoStatoProgetti <span class="op">=</span> {</span>
+<span id="cb12-328"><a href="#cb12-328" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-329"><a href="#cb12-329" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Definisci una funzione di formattazione per il locale "it-IT"</span></span>
+<span id="cb12-330"><a href="#cb12-330" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> formatter <span class="op">=</span> <span class="kw">new</span> <span class="bu">Intl</span><span class="op">.</span><span class="fu">NumberFormat</span>(<span class="st">"it-IT"</span>)<span class="op">.</span><span class="at">format</span><span class="op">;</span></span>
+<span id="cb12-331"><a href="#cb12-331" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-332"><a href="#cb12-332" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Crea il grafico a barre utilizzando Plot con formattazione personalizzata</span></span>
+<span id="cb12-333"><a href="#cb12-333" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb12-334"><a href="#cb12-334" aria-hidden="true" tabindex="-1"></a>    <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb12-335"><a href="#cb12-335" aria-hidden="true" tabindex="-1"></a>      Plot<span class="op">.</span><span class="fu">barY</span>(data<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"Stato Progetto"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"Conteggio"</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"Stato Progetto"</span>})<span class="op">,</span></span>
+<span id="cb12-336"><a href="#cb12-336" aria-hidden="true" tabindex="-1"></a>    ]<span class="op">,</span></span>
+<span id="cb12-337"><a href="#cb12-337" aria-hidden="true" tabindex="-1"></a>    <span class="dt">width</span><span class="op">:</span> <span class="dv">600</span><span class="op">,</span></span>
+<span id="cb12-338"><a href="#cb12-338" aria-hidden="true" tabindex="-1"></a>    <span class="dt">height</span><span class="op">:</span> <span class="dv">400</span><span class="op">,</span></span>
+<span id="cb12-339"><a href="#cb12-339" aria-hidden="true" tabindex="-1"></a>    <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">50</span><span class="op">,</span></span>
+<span id="cb12-340"><a href="#cb12-340" aria-hidden="true" tabindex="-1"></a>    <span class="dt">color</span><span class="op">:</span> {</span>
+<span id="cb12-341"><a href="#cb12-341" aria-hidden="true" tabindex="-1"></a>      <span class="dt">legend</span><span class="op">:</span> <span class="kw">true</span></span>
+<span id="cb12-342"><a href="#cb12-342" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb12-343"><a href="#cb12-343" aria-hidden="true" tabindex="-1"></a>    <span class="dt">x</span><span class="op">:</span> {</span>
+<span id="cb12-344"><a href="#cb12-344" aria-hidden="true" tabindex="-1"></a>      <span class="dt">label</span><span class="op">:</span> <span class="st">"Stato Progetto"</span></span>
+<span id="cb12-345"><a href="#cb12-345" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb12-346"><a href="#cb12-346" aria-hidden="true" tabindex="-1"></a>    <span class="dt">y</span><span class="op">:</span> {</span>
+<span id="cb12-347"><a href="#cb12-347" aria-hidden="true" tabindex="-1"></a>      <span class="dt">label</span><span class="op">:</span> <span class="st">"Conteggio"</span><span class="op">,</span></span>
+<span id="cb12-348"><a href="#cb12-348" aria-hidden="true" tabindex="-1"></a>      <span class="co">// Usa la funzione di formattazione per le etichette dell'asse Y</span></span>
+<span id="cb12-349"><a href="#cb12-349" aria-hidden="true" tabindex="-1"></a>      <span class="dt">tickFormat</span><span class="op">:</span> formatter</span>
+<span id="cb12-350"><a href="#cb12-350" aria-hidden="true" tabindex="-1"></a>    }<span class="op">,</span></span>
+<span id="cb12-351"><a href="#cb12-351" aria-hidden="true" tabindex="-1"></a>    <span class="dt">style</span><span class="op">:</span> {</span>
+<span id="cb12-352"><a href="#cb12-352" aria-hidden="true" tabindex="-1"></a>      <span class="dt">overflow</span><span class="op">:</span> <span class="st">"visible"</span></span>
+<span id="cb12-353"><a href="#cb12-353" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb12-354"><a href="#cb12-354" aria-hidden="true" tabindex="-1"></a>  })<span class="op">;</span></span>
+<span id="cb12-355"><a href="#cb12-355" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copia negli appunti" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ojs-cell-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="note-finali" class="level2">
+<h2 class="anchored" data-anchor-id="note-finali">Note finali</h2>
+<p>Abbiamo scritto questo post, perché crediamo che il formato Parquet sia un’opportunità per <strong>molte persone</strong> di <strong>migliorare</strong> la <strong>propria esperienza</strong> con i <strong>dati</strong>. E non solo per chi è “esperto”, ma anche per chi ha delle competenze di base con <code>SQL</code>. Perché come è evidente le modalità di accesso sono molteplici e adatte a diversi livelli di competenza.</p>
+<p>Il fatto che <strong>OpenCoesione</strong> sia stato <strong>il primo progetto</strong> a scegliere di pubblicare i propri dati in formato Parquet è un <strong>segnale</strong> molto <strong>importante</strong>: siamo confidenti che possa essere seguito presto da altre amministrazioni e organizzazioni.</p>
+<p>Non avremmo mai immaginato che la <a href="../../posts/duckdb-intro-csv/index.html"><strong>scrittura di questo altro post</strong></a> avrebbe contribuito a generare questa bella conseguenza. E per questo gli autori del post e tutta l’<strong>associazione onData</strong> ringraziano OpenCoesione e il suo <em>staff</em> per essere stati prima in ascolto e poi protagonisti di questa scelta.</p>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Torna in cima</a></main> <!-- /main -->
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6ImRhdGEgPSBGaWxlQXR0YWNobWVudChcIm9ic2VydmFibGUuY3N2XCIpLmNzdih7IHR5cGVkOiB0cnVlIH0pXG5JbnB1dHMudGFibGUoZGF0YSx7bG9jYWxlOiBcIml0LUlUXCJ9KVxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC0yIiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoidmlld29mIGdyYWZpY29TdGF0b1Byb2dldHRpID0ge1xuXG4gIC8vIERlZmluaXNjaSB1bmEgZnVuemlvbmUgZGkgZm9ybWF0dGF6aW9uZSBwZXIgaWwgbG9jYWxlIFwiaXQtSVRcIlxuICBjb25zdCBmb3JtYXR0ZXIgPSBuZXcgSW50bC5OdW1iZXJGb3JtYXQoXCJpdC1JVFwiKS5mb3JtYXQ7XG5cbiAgLy8gQ3JlYSBpbCBncmFmaWNvIGEgYmFycmUgdXRpbGl6emFuZG8gUGxvdCBjb24gZm9ybWF0dGF6aW9uZSBwZXJzb25hbGl6emF0YVxuICByZXR1cm4gUGxvdC5wbG90KHtcbiAgICBtYXJrczogW1xuICAgICAgUGxvdC5iYXJZKGRhdGEsIHt4OiBcIlN0YXRvIFByb2dldHRvXCIsIHk6IFwiQ29udGVnZ2lvXCIsIGZpbGw6IFwiU3RhdG8gUHJvZ2V0dG9cIn0pLFxuICAgIF0sXG4gICAgd2lkdGg6IDYwMCxcbiAgICBoZWlnaHQ6IDQwMCxcbiAgICBtYXJnaW5MZWZ0OiA1MCxcbiAgICBjb2xvcjoge1xuICAgICAgbGVnZW5kOiB0cnVlXG4gICAgfSxcbiAgICB4OiB7XG4gICAgICBsYWJlbDogXCJTdGF0byBQcm9nZXR0b1wiXG4gICAgfSxcbiAgICB5OiB7XG4gICAgICBsYWJlbDogXCJDb250ZWdnaW9cIixcbiAgICAgIC8vIFVzYSBsYSBmdW56aW9uZSBkaSBmb3JtYXR0YXppb25lIHBlciBsZSBldGljaGV0dGUgZGVsbCdhc3NlIFlcbiAgICAgIHRpY2tGb3JtYXQ6IGZvcm1hdHRlclxuICAgIH0sXG4gICAgc3R5bGU6IHtcbiAgICAgIG92ZXJmbG93OiBcInZpc2libGVcIlxuICAgIH1cbiAgfSk7XG59XG4ifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXRRdWlldCIsInNvdXJjZSI6InNoaW55SW5wdXQoJ2dyYWZpY29TdGF0b1Byb2dldHRpJykifV19
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../posts/leggere-interrogare-file-parquet";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "../..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copiato!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copiato!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp(".*aborruso\.github\.io\.*");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            // default icon
+            link.classList.add("external");
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Costruito con <a href="https://quarto.org">quarto</a> 😍 | Contenuti in <a href="https://creativecommons.org/licenses/by/4.0/deed.it">CC BY 4.0</a></p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/aborruso/aborruso.github.io/edit/main/posts/leggere-interrogare-file-parquet/index.qmd" class="toc-action"><i class="bi bi-github"></i>Modifica questa pagina</a></li><li><a href="https://github.com/aborruso/aborruso.github.io/issues/new" class="toc-action"><i class="bi empty"></i>Segnala un problema</a></li></ul></div></div>
+    <div class="nav-footer-right">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://twitter.com/aborruso">
+      <i class="bi bi-twitter" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="../../blog.xml">
+      <i class="bi bi-rss" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/aborruso/aborruso.github.io">
+      <i class="bi bi-github" role="img">
+</i> 
+    </a>
+  </li>  
+</ul>
+    </div>
+  </div>
+</footer>
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
+
+
+
+
+</body></html>
