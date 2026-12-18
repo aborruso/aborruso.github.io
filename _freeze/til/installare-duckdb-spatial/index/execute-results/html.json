@@ -1,0 +1,11 @@
+{
+  "hash": "1fa141669d4defc9b66274878e86945c",
+  "result": {
+    "markdown": "---\ntitle: \"DuckDB: l'estensione spaziale\"\ndescription: \"Come installarla e abilitarla\"\ndate: \"2023-04-23\"\ndraft: false\ncategories:\n  - duckdb\n  - spatial\n  - cli\n---\n\nÈ stata rilasciata [questa **estensione spaziale**](https://github.com/duckdblabs/duckdb_spatial) per DuckDB.\n\nUno dei modi per istallarla è scaricare i binari precompilati, accessibili dai [*workflow* di compilazione](https://github.com/duckdblabs/duckdb_spatial/actions).\n\n![I workflow](duckdb-spatial.png)\n\nPer installarla:\n\n- decomprimere il file scaricato;\n- lanciare duckdb con l'opzione `unsigned`, ovvero `duckdb -unsigned`;\n- installare l'estensione usando il percorso assoluto del file (sotto un esempio)\n\n\n```{markdown}\ninstall '/home/user/spatial.duckdb_extension';\n```\n\n\n- caricare l'estensione, con `LOAD spatial;`.\n\n",
+    "supporting": [
+      "index_files"
+    ],
+    "filters": [],
+    "includes": {}
+  }
+}

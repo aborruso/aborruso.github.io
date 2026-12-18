@@ -1,0 +1,18 @@
+{
+  "hash": "f5d88e0e209f7b0a971aac875f9e3ed2",
+  "result": {
+    "markdown": "---\ntitle: \"Quarto: renderizzare una tabella a partire da un CSV\"\ndescription: \"Come farlo con il kernel R\"\ndate: \"2022-11-26\"\ndraft: false\ncategories:\n  - quarto\n  - csv\n  - til\n  - rstats\n---\n\n\nPer prima cosa carico delle librerie per leggere il CSV e per renderizzare la tabella, e carico la [tabella](input.csv):\n\n```{{r}}\nlibrary(tidyverse)\nlibrary(lubridate)\nlibrary(knitr)\n\nt = read_csv(\"input.csv\")\n```\n\n\n::: {.cell}\n\n:::\n\n\nE poi la renderizzo in vari modi.\n\n\n::: {.cell}\n\n````{.cell-code}\n```{{r}}\nkable(t)\n```\n````\n\n::: {.cell-output-display}\n| year|i  |         v|\n|----:|:--|---------:|\n| 2016|F  | 0.9599717|\n| 2016|G  | 0.0382419|\n| 2016|NA | 0.0012658|\n| 2016|W  | 0.0000122|\n| 2016|S  | 0.0000454|\n| 2016|O  | 0.0004631|\n| 2017|F  | 0.9598036|\n| 2017|G  | 0.0384042|\n| 2017|C  | 0.0012674|\n| 2017|W  | 0.0000153|\n| 2017|S  | 0.0000486|\n| 2017|O  | 0.0004608|\n| 2018|F  | 0.9598013|\n:::\n:::\n\n::: {.cell tbl-cap='Soltanto le prime righe'}\n\n````{.cell-code}\n```{{r}}\n#| tbl-cap: \"Soltanto le prime righe\"\nkable(head(t))\n```\n````\n\n::: {.cell-output-display}\n| year|i  |         v|\n|----:|:--|---------:|\n| 2016|F  | 0.9599717|\n| 2016|G  | 0.0382419|\n| 2016|NA | 0.0012658|\n| 2016|W  | 0.0000122|\n| 2016|S  | 0.0000454|\n| 2016|O  | 0.0004631|\n:::\n:::\n\n::: {.cell tbl-cap='Selezionare righe e colonne'}\n\n````{.cell-code}\n```{{r}}\n#| tbl-cap: \"Selezionare righe e colonne\"\nkable(t[1:4, 1:2])\n```\n````\n\n::: {.cell-output-display}\n| year|i  |\n|----:|:--|\n| 2016|F  |\n| 2016|G  |\n| 2016|NA |\n| 2016|W  |\n:::\n:::\n\n::: {.cell tbl-cap='Paginazione'}\n\n````{.cell-code}\n```{{r}}\n#| tbl-cap: \"Paginazione\"\n\nrmarkdown::paged_table(t)\n```\n````\n\n::: {.cell-output-display}\n`````{=html}\n<div data-pagedtable=\"false\">\n  <script data-pagedtable-source type=\"application/json\">\n{\"columns\":[{\"label\":[\"year\"],\"name\":[1],\"type\":[\"dbl\"],\"align\":[\"right\"]},{\"label\":[\"i\"],\"name\":[2],\"type\":[\"chr\"],\"align\":[\"left\"]},{\"label\":[\"v\"],\"name\":[3],\"type\":[\"dbl\"],\"align\":[\"right\"]}],\"data\":[{\"1\":\"2016\",\"2\":\"F\",\"3\":\"9.599717e-01\"},{\"1\":\"2016\",\"2\":\"G\",\"3\":\"3.824185e-02\"},{\"1\":\"2016\",\"2\":\"NA\",\"3\":\"1.265786e-03\"},{\"1\":\"2016\",\"2\":\"W\",\"3\":\"1.216128e-05\"},{\"1\":\"2016\",\"2\":\"S\",\"3\":\"4.540211e-05\"},{\"1\":\"2016\",\"2\":\"O\",\"3\":\"4.631421e-04\"},{\"1\":\"2017\",\"2\":\"F\",\"3\":\"9.598036e-01\"},{\"1\":\"2017\",\"2\":\"G\",\"3\":\"3.840421e-02\"},{\"1\":\"2017\",\"2\":\"C\",\"3\":\"1.267408e-03\"},{\"1\":\"2017\",\"2\":\"W\",\"3\":\"1.530294e-05\"},{\"1\":\"2017\",\"2\":\"S\",\"3\":\"4.864512e-05\"},{\"1\":\"2017\",\"2\":\"O\",\"3\":\"4.608111e-04\"},{\"1\":\"2018\",\"2\":\"F\",\"3\":\"9.598013e-01\"}],\"options\":{\"columns\":{\"min\":{},\"max\":[10]},\"rows\":{\"min\":[10],\"max\":[10]},\"pages\":{}}}\n  </script>\n</div>\n`````\n:::\n:::\n",
+    "supporting": [],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {
+      "include-in-header": [
+        "<link href=\"../../site_libs/pagedtable-1.1/css/pagedtable.css\" rel=\"stylesheet\" />\n<script src=\"../../site_libs/pagedtable-1.1/js/pagedtable.js\"></script>\n"
+      ]
+    },
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

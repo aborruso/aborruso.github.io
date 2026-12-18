@@ -940,7 +940,7 @@ def formatta_migliaia(numero):
     return numero
 
 data = pd.read_csv('./risorse/sum-by-region.csv')
-data = data.applymap(formatta_migliaia)
+data = data.map(formatta_migliaia)
 headers = list(data.columns)
 
 colalign = ['left'] * len(headers)
@@ -979,15 +979,14 @@ def format_italian(number):
         return number
 
 numeric_columns = df.select_dtypes(include=['int64', 'float64']).columns
-text_columns = df.select_dtypes(include=['object']).columns
+text_columns = df.select_dtypes(exclude=['number']).columns
 
 # definisco una lista di stili per le intestazione delle colonne
 # se il tipo di dato è una stringa, allora allineo a sinistra, altrimenti a destra
 table_styles = []
 
 for i, column in enumerate(df.columns):
-  column_type = df[column].dtype
-  align = 'left' if column_type == 'object' else 'right'
+  align = 'left' if column in text_columns else 'right'
 
   selector = f"th:nth-child({i+1})"
 

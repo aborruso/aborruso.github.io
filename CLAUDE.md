@@ -55,7 +55,7 @@ Il push su `main` fa scattare `.github/workflows/publish.yml`, che rende il sito
 
 ## freeze / _freeze
 
-`freeze: auto` (in `_metadata.yml`) memorizza in `_freeze/` l'output dei blocchi di codice, così i post computazionali non vengono rieseguiti se il sorgente non cambia. `_freeze/` è in `.gitignore`; se un post con codice non si aggiorna come atteso, l'output potrebbe essere congelato.
+`freeze: auto` (in `_metadata.yml`) memorizza in `_freeze/` l'output dei blocchi di codice, così i post computazionali non vengono rieseguiti se il sorgente non cambia. `_freeze/` è versionata: la CI riusa quegli output, perché non ha R né i `*.parquet` esclusi da git. Dopo aver modificato un post con codice va reso in locale e va committata anche la sua cartella in `_freeze/`; se un post con codice non si aggiorna come atteso, l'output potrebbe essere congelato.
 
 ## Note operative
 

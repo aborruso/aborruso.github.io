@@ -1,0 +1,16 @@
+{
+  "hash": "8d6c03e8eeb1a48c9ecbd454e787936d",
+  "result": {
+    "markdown": "---\ntitle: \"Estrarre la lista dei file creati più di 30 giorni fa\"\ndescription: \"Usare nushell per farlo sia su Linux che su Windows\"\ndate: \"2023-01-28\"\ndraft: false\nengine: knitr\ncategories:\n  - nushell\n  - til\n---\n\n\nLa data di creazione non è un parametro disponibile e/o interrogabile su tutti i tipi di _file sytem_.\n\nIl meraviglioso [`nushell`](https://www.nushell.sh/) riesce a farlo un po' ovunque.\n\nQuesto un esempio:\n\n```bash\nls **\\*  -l | where created <= (date now) - 30day\n```\n\nAlcune note:\n\n- legge la cartella corrente e tutte le sue sottocartelle con `**\\*` (qui c'è il _forward slash_ e quindi è per sistemi Windows; su Linux è `**/*`);\n- filtra tutti i file creati più di 30 giorni fa con `where created <= (date now) - 30day`.\n\nSe si vogliono cancellare gli elementi presenti nella lista del comando precedente:\n\n```bash\nls **\\*  -l | where created <= (date now) - 30day | each { rm $in.name }\n```\n\n`$in` è una variabile creata automaticamente in corrispondenza di una lista.\n",
+    "supporting": [
+      "index_files"
+    ],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "hash": "df4e0fdbf81f43e5b1792e94f96c9f6d",
+  "result": {
+    "markdown": "---\ntitle: \"Fare convivere una cella Observable e un grafico Altair in Quarto\"\n# description: \"È un mini post, in cui racconto i miei primi passi con un sito in quarto\"\ndate: \"2022-11-22\"\ndraft: false\ncategories:\n  - quarto\n  - altair\n  - grafici\n  - observable\n  - til\n---\n\nNon è possibile in [Quarto](https://quarto.org/) fare convivere una cella di codice di tipo [Observable](https://observablehq.com/), con una cella Python con un grafico [Altair](https://altair-viz.github.io/).\n\n::: aside\nVedi issue [3424](https://github.com/quarto-dev/quarto-cli/issues/3424)\n:::\n\nC'è però un *workaround*:\n\n- da Altair generare la descrizione del grafico in formato JSON (è in formato [vega-lite](http://vega.github.io/vega-lite/)), con `chart.to_json()`;\n- fare leggere a una cella Observable il JSON, e visualizzare il grafico.\n\nQui ad esempio creo una cella Observable usata soltanto come esempio.\n\n\n```{ojs}\n//| echo: fenced\ndata = FileAttachment(\"ojs.csv\").csv({ typed: true })\nInputs.table(data)\n```\n\n\nPoi genero la descrizione di un grafico vega-lite, con Altair, salvando il file [`chart.json`](chart.json).\n\n::: {.cell execution_count=1}\n```` { .cell-code}\n```{{python}}\nimport pandas as pd\nimport altair as alt\nimport warnings\n\nwarnings.simplefilter(action='ignore', category=FutureWarning)\n\ndf = pd.read_csv(\"altair.csv\",keep_default_na=False)\n\ndf['year'] = pd.to_datetime(df['year'], format='%Y')\n\nchart=alt.Chart(df).mark_area().encode(\n    alt.X('year:T', timeUnit = 'year',title='year',axis=alt.Axis(tickCount='year')),\n    alt.Y('v:Q',axis=alt.Axis(format='%'),title='percentage'),\n    color='i:N'\n)\nchart.save('chart.json')\n```\n\n````\n:::\n\n\nE infine faccio leggere a Observable la descrizione del grafico, che è stata generata da Altair e lo faccio visualizzare.\n\n\n```{ojs}\n//| echo: fenced\nfile = FileAttachment(\"chart.json\").json()\nembed = require(\"vega-embed@6\")\nembed(file)\n```\n\n",
+    "supporting": [
+      "index_files"
+    ],
+    "filters": [],
+    "includes": {}
+  }
+}

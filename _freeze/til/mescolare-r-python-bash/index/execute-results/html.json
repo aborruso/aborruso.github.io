@@ -1,0 +1,17 @@
+{
+  "hash": "1d79fe4f3d7ac2ecfdd3c774f577dd95",
+  "result": {
+    "engine": "knitr",
+    "markdown": "---\ntitle: \"Pagina con codice R, Python e utility Bash\"\ndescription: \"Combinare le variabili tra blocchi di codice, in Quarto\"\ndate: \"2023-01-07\"\ndraft: false\nengine: knitr\ncategories:\n  - quarto\n  - til\n---\n\n\n\nAd esempio voglio usare Miller per calcolare la somma di un campo di un file CSV.\n\nUso `system` in `r`, per lanciare un comando di sistema (in questo caso sono in ambiente Linux), e associo l'output a una variabile.\n\n\n\n::: {.cell}\n\n````{.cell-code}\n```{{r}}\nsum <- system('mlr --c2n stats1 -a sum -f a input.csv', intern = TRUE)\n```\n````\n:::\n\n\n\nCosì facendo posso usare un'opzione comodissima dell'_engine_ `knitr`, che mi consente di inserire il riferimento a una variabile `r` (o un comando `r`) all'interno di un testo `markdown`.\n\nSe scrivo ad esempio\n\n\n\n::: {.cell}\n\n```{.markdown .cell-code}\nLa somma è `r sum`.\n```\n:::\n\n\n\nAvrò restituito\n\nLa somma è 9.\n\nE tramite il _package_ di `r` `reticulate` ([qui](https://nrennie.rbind.io/blog/combining-r-and-python-with-reticulate-and-quarto/) un tutorial a tema), posso passare la variabile `r` a un blocco di codice `python`:\n\n\n\n::: {.cell}\n\n````{.cell-code}\n```{{python}}\nsum_py = r.sum\nprint(sum_py)\n```\n````\n\n::: {.cell-output .cell-output-stdout}\n\n```\n9\n```\n\n\n:::\n:::\n",
+    "supporting": [
+      "index_files"
+    ],
+    "filters": [
+      "rmarkdown/pagebreak.lua"
+    ],
+    "includes": {},
+    "engineDependencies": {},
+    "preserve": {},
+    "postProcess": true
+  }
+}
