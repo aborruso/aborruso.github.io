@@ -332,6 +332,31 @@ La **pubblicazione** non si dovrebbe limitare a rendere disponibile dei file, ma
 
 Farlo in una delle due modalità descritte sopra sarebbe perfetto. Non è a costo zero, ma se è uno dei processi ("automatici") di un progetto di pubblicazione, è un costo che si può sostenere, che si ripaga in termini di **usabilità** e **riusabilità** dei dati.
 
+### Quanto vale un punto?
+
+[Zuch Huang](https://hackernoon.com/u/zuchhuang) mi ha segnalato per email un bell'esempio: il [CSV dei punti di raccolta dei rifiuti di Zurigo, edizione 2026](https://data.stadt-zuerich.ch/dataset/entsorgungskalender_sammelstellen/download/entsorgungskalender_sammelstellen_2026.csv). Grazie Zuch!
+
+Mettiamo di volere l'elenco dei punti di raccolta. Il file ha 446 righe di dati, ma 265 sono fatte di soli punti, come la prima qui sotto. La seconda invece ha un indirizzo:
+
+| PLZ | Station | Glas | Metall | Oel | Textilien |
+|---|---|---|---|---|---|
+| `.` | `.` | `.` | `.` | `.` | `.` |
+| `8002.0` | General-Guisan-Quai 31 | `x` | `.` | `.` | `.` |
+
+La prima riga non ci dice dove andare a buttare il vetro; la seconda sì. Come si legge nei [metadati della città di Zurigo](https://data.stadt-zuerich.ch/dataset/entsorgungskalender_sammelstellen), per vetro (`Glas`), metallo (`Metall`) e olio (`Oel`) la regola è «X = ja, sonst nein»: **`x` vuol dire sì, altrimenti è no**. Al numero 31 di General-Guisan-Quai si raccoglie il vetro, ma non l'olio. Quel punto nella colonna `Oel` è una risposta, non un dato mancante.
+
+Se per «pulire» il file scarto ogni riga in cui anche una sola cella vale `.`, mi restano 42 indirizzi: ho tenuto soltanto quelli con una `x` in tutte e quattro le colonne dei materiali. **Non ho tolto soltanto le righe di punti: ho perso 139 punti di raccolta**, compreso quello dove potevo portare il vetro.
+
+Per rispondere alla domanda iniziale mi basta guardare la colonna giusta. Una volta scaricato il CSV, con DuckDB posso contare le stazioni con un nome:
+
+```sql
+SELECT count(*) AS stazioni
+FROM read_csv('entsorgungskalender_sammelstellen_2026.csv', all_varchar = true)
+WHERE Station <> '.';
+```
+
+Il risultato è **181**. Leggere tutte le colonne come testo è facile; sapere che cosa farsene di un `.` è un'altra cosa. Ed è qui che serve chi pubblica i dati: non basta che mi dica che `Oel` è un campo di testo, mi deve dire come leggerlo.
+
 ### Associare schema SQL
 
 Una "**buona pratica**" da suggerire a chi pubblica dati, basata su uno **standard** che è sia **formale** che  ***de facto***, è quella di **accompagnare** al file `CSV` anche la ***query* `SQL`** per la **creazione** della **tabella**.<br>
