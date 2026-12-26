@@ -10,7 +10,490 @@
 <atom:link href="https://aborruso.github.io/blog.xml" rel="self" type="application/rss+xml"/>
 <description></description>
 <generator>quarto-1.7.32</generator>
-<lastBuildDate>Sat, 04 Jul 2026 00:00:00 GMT</lastBuildDate>
+<lastBuildDate>Sat, 26 Dec 2026 00:00:00 GMT</lastBuildDate>
+<item>
+  <title>Vecchie issue, nuovi comandi: un racconto di Natale</title>
+  <dc:creator>Andrea Borruso</dc:creator>
+  <link>https://aborruso.github.io/posts/mapshaper-vecchie-issue-nuovi-comandi/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<p>A dicembre del 2020 ho aperto alcune <em>issue</em> nel repository di <a href="https://github.com/mbloch/mapshaper">mapshaper</a>, un’applicazione open source per modificare dati geografici, nel browser e a riga di comando. Alla vigilia di Natale del 2026 mi sono arrivate le risposte.</p>
+<p>Il suo autore, un uomo, un mito, <a href="https://github.com/mbloch">Matthew Bloch</a>, in questi giorni sta riprendendo le vecchie segnalazioni: mentre scrivo, quelle chiuse dal 20 dicembre sono 98, aperte tra il 2013 e il 2025. E non si limita a rispondere: in diversi casi <strong>la risposta è una nuova funzione</strong>.</p>
+<p>Due di queste funzioni nascono anche da mie richieste. Le racconto qui, con piccoli esempi, perché mi sembrano comandi raffinati e utili per chi lavora con i GIS. E perché dietro c’è una storia di persone che si leggono e si rispondono, anche a distanza di anni.</p>
+<section id="natale-2020-la-mappa-dei-30-chilometri" class="level2">
+<h2 class="anchored" data-anchor-id="natale-2020-la-mappa-dei-30-chilometri">Natale 2020: la mappa dei 30 chilometri</h2>
+<p>Era il primo Natale della pandemia di COVID-19. Per limitare i contagi, in Italia il governo ridusse gli spostamenti durante le feste con il <a href="https://www.gazzettaufficiale.it/eli/id/2020/12/18/20G00196/s">decreto legge 172 del 18 dicembre 2020</a>, noto come “decreto di Natale”.</p>
+<p>Per quattro giorni, il 28, 29 e 30 dicembre 2020 e il 4 gennaio 2021, la regola generale era di <strong>non uscire dal proprio comune</strong>, se non per lavoro, studio, salute o necessità. Un piccolo comune però può essere davvero piccolo, e per chi ci abitava era prevista un’eccezione.</p>
+<div class="callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+L’eccezione per i piccoli comuni
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Per chi</strong>: le persone che partivano da un comune con <strong>non più di 5.000 abitanti</strong>.</li>
+<li><strong>Fin dove</strong>: a non più di <strong>30 chilometri dai confini</strong> del comune.</li>
+<li><strong>Tranne</strong>: i <strong>capoluoghi di provincia</strong>, cioè le città principali di ogni provincia, anche se più vicini di 30 chilometri.</li>
+</ul>
+</div>
+</div>
+<p>Scritta così sembra semplice. Ma quali posti erano, in pratica, a meno di 30 chilometri dal confine del proprio comune? Per saperlo serviva una mappa, diversa per ognuno dei circa 5.500 piccoli comuni italiani.</p>
+<p>Con <a href="https://github.com/napo">Maurizio Napolitano</a> e <a href="https://pigrecoinfinito.com/">Salvatore Fiandaca</a> la facemmo: è <a href="https://ondata.github.io/30cappa/">ancora online</a> e la raccontammo in <a href="https://medium.com/tantotanto/il-decreto-di-natale-in-chilometri-8af38744a7d5">un articolo</a>. Ognuno con i suoi strumenti: Maurizio <a href="https://github.com/ondata/30cappa/blob/main/script/conpython/README.md">con Python</a>, Salvatore <a href="https://pigrecoinfinito.com/2020/12/26/il-decreto-di-natale-in-chilometri/">con QGIS e SpatiaLite</a>, io <a href="https://medium.com/tantotanto/lelaborazione-dei-dati-per-la-mappa-del-decreto-di-natale-in-chilometri-9b95e4dbc975">a riga di comando</a>.</p>
+<p>A me servirono quattro utility. In chiusura scrivevo:</p>
+<blockquote class="blockquote">
+<p>Anche Mapshaper sarebbe stato adatto per processare la gran parte del flusso, ma sembra esserci un problema nella procedura di ritaglio di poligoni sovrapposti e con il comando erase.</p>
+</blockquote>
+<p>Da quel lavoro sono nate due <em>issue</em>: la <a href="https://github.com/mbloch/mapshaper/issues/455">#455</a>, su <code>-erase</code> che non cancellava tutto, e la <a href="https://github.com/mbloch/mapshaper/issues/457">#457</a>, su come tagliare con una linea dei poligoni sovrapposti. Un mese dopo ho aggiunto la <a href="https://github.com/mbloch/mapshaper/issues/460">#460</a>, sull’<em>inner join</em>.</p>
+<div id="tbl-issue" class="quarto-float quarto-figure quarto-figure-center anchored" data-tbl-colwidths="[12,18,40,30]">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-issue-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabella&nbsp;1: Le tre <em>issue</em> e la versione di mapshaper in cui hanno trovato risposta
+</figcaption>
+<div aria-describedby="tbl-issue-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 12%">
+<col style="width: 18%">
+<col style="width: 40%">
+<col style="width: 30%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;"><em>Issue</em></th>
+<th style="text-align: left;">Aperta</th>
+<th style="text-align: left;">Cosa chiedevo</th>
+<th style="text-align: left;">Com’è finita</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><a href="https://github.com/mbloch/mapshaper/issues/455">#455</a></td>
+<td style="text-align: left;">dicembre 2020</td>
+<td style="text-align: left;">cancellare del tutto un’area da un’altra</td>
+<td style="text-align: left;">corretto dalla 0.8.24</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><a href="https://github.com/mbloch/mapshaper/issues/457">#457</a></td>
+<td style="text-align: left;">dicembre 2020</td>
+<td style="text-align: left;">tagliare con una linea poligoni sovrapposti</td>
+<td style="text-align: left;"><code>-divide</code>, dalla 0.8.30</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><a href="https://github.com/mbloch/mapshaper/issues/460">#460</a></td>
+<td style="text-align: left;">gennaio 2021</td>
+<td style="text-align: left;">tenere solo i poligoni con una corrispondenza</td>
+<td style="text-align: left;"><code>-join output=matched</code>, dalla 0.8.28</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="sec-mappa" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="sec-mappa">Natale 2026: la stessa mappa, con un solo comando</h2>
+<p>La domanda a cui rispondere era questa: <strong>se abito in un piccolo comune, fin dove posso arrivare?</strong></p>
+<p>Per disegnare la risposta su una mappa bisogna partire dal confine del comune e:</p>
+<ol type="1">
+<li><strong>allargarlo di 30 chilometri</strong> in tutte le direzioni. Nei GIS questa fascia si chiama <em>buffer</em>;</li>
+<li><strong>togliere quello che sta fuori dall’Italia</strong>, cioè il mare e gli altri Stati, perché l’area allargata non si ferma da sola al confine;</li>
+<li><strong>togliere i capoluoghi di provincia</strong>, dove non si poteva andare. Nell’area resta un buco, o un bordo rientrante, con la loro forma.</li>
+</ol>
+<p>Va fatto per ogni piccolo comune, e ognuno ha la sua area. Quelle di due comuni vicini in parte <strong>si sovrappongono</strong>, e devono restare separate: chi abita nel primo deve vedere la sua, non quella del secondo. È qui che nel 2020, con mapshaper, mi ero fermato.</p>
+<p>Riproviamoci in piccolo, con un’Italia di fantasia fatta di quattro comuni (Figura&nbsp;1 (a)):</p>
+<ul>
+<li><strong>A</strong> e <strong>C</strong> sono i piccoli comuni, sotto i 5.000 abitanti: vogliamo sapere fin dove può arrivare chi ci abita;</li>
+<li><strong>B</strong>, in mezzo, è il capoluogo di provincia: non ci si può andare;</li>
+<li><strong>D</strong>, in alto, ha 20.000 abitanti: è troppo grande per l’eccezione, quindi da lì non si può partire, ma ci si può arrivare.</li>
+</ul>
+<p>Nelle figure l’area di A è in blu, quella di C in arancione. Dove i due colori si mescolano, le aree si sovrappongono.</p>
+<div class="column-page-right">
+<div id="fig-passi" class="quarto-layout-panel">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-passi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-passi" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-passi-1" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Quattro comuni confinanti: in basso, da sinistra, A con 3.000 abitanti, B capoluogo e C con 4.500 abitanti; in alto D, con 20.000 abitanti, che confina con tutti e tre">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-passi-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/passo-1-comuni.png" class="lightbox" data-gallery="fig-passi" title="Figura&nbsp;1&nbsp;(a): I comuni di partenza"><img src="https://aborruso.github.io/posts/mapshaper-vecchie-issue-nuovi-comandi/images/passo-1-comuni.png" class="img-fluid figure-img" data-ref-parent="fig-passi" alt="Quattro comuni confinanti: in basso, da sinistra, A con 3.000 abitanti, B capoluogo e C con 4.500 abitanti; in alto D, con 20.000 abitanti, che confina con tutti e tre"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-passi-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(a) I comuni di partenza
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-passi" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-passi-2" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Due aree dai bordi arrotondati attorno ad A e C, che escono dai confini dei quattro comuni e si sovrappongono al centro, sopra il capoluogo B">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-passi-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/passo-2-buffer.png" class="lightbox" data-gallery="fig-passi" title="Figura&nbsp;1&nbsp;(b): -buffer: 30 km attorno ad A e C"><img src="https://aborruso.github.io/posts/mapshaper-vecchie-issue-nuovi-comandi/images/passo-2-buffer.png" class="img-fluid figure-img" data-ref-parent="fig-passi" alt="Due aree dai bordi arrotondati attorno ad A e C, che escono dai confini dei quattro comuni e si sovrappongono al centro, sopra il capoluogo B"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-passi-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(b) <code>-buffer</code>: 30 km attorno ad A e C
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="quarto-layout-row">
+<div class="quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-passi" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-passi-3" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Le stesse due aree, ora tagliate lungo il confine esterno dei quattro comuni; coprono ancora il capoluogo B">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-passi-3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/passo-3-clip.png" class="lightbox" data-gallery="fig-passi" title="Figura&nbsp;1&nbsp;(c): -clip: solo dentro i confini nazionali"><img src="https://aborruso.github.io/posts/mapshaper-vecchie-issue-nuovi-comandi/images/passo-3-clip.png" class="img-fluid figure-img" data-ref-parent="fig-passi" alt="Le stesse due aree, ora tagliate lungo il confine esterno dei quattro comuni; coprono ancora il capoluogo B"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-passi-3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(c) <code>-clip</code>: solo dentro i confini nazionali
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-passi" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-passi-4" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Le due aree dopo aver tolto il capoluogo B, che ora è libero; continuano a sovrapporsi nella parte del comune D sopra B">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-passi-4-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/passo-4-erase.png" class="lightbox" data-gallery="fig-passi" title="Figura&nbsp;1&nbsp;(d): -erase: via il capoluogo"><img src="https://aborruso.github.io/posts/mapshaper-vecchie-issue-nuovi-comandi/images/passo-4-erase.png" class="img-fluid figure-img" data-ref-parent="fig-passi" alt="Le due aree dopo aver tolto il capoluogo B, che ora è libero; continuano a sovrapporsi nella parte del comune D sopra B"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-passi-4-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(d) <code>-erase</code>: via il capoluogo
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-passi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;1: I tre passi, a partire dai quattro comuni. In blu dove può andare chi abita in A, in arancione chi abita in C
+</figcaption>
+</figure>
+</div>
+</div>
+<p>Nel 2020 il <em>buffer</em> lo avevo fatto con <code>ogr2ogr</code> e la sottrazione dei capoluoghi con SpatiaLite. Oggi basta mapshaper, con un comando che a prima vista può spaventare. Conviene leggerlo come una <strong>ricetta</strong>: si parte da un file, si fa un’operazione per riga, e ogni riga lavora su quello che hanno preparato le precedenti.</p>
+<p>Servono due idee:</p>
+<ul>
+<li><strong>i <em>layer</em></strong>. Sono come fogli trasparenti impilati uno sull’altro, ognuno con i suoi poligoni e il suo nome. All’inizio ce n’è uno solo, <code>comuni</code>, che prende il nome dal file. Gli altri li creiamo noi;</li>
+<li><strong>il <code>+</code> e <code>target=</code></strong>. Di norma un’operazione modifica il foglio su cui lavora. Con <code>+ name=capoluoghi</code> il risultato va invece su un foglio nuovo, che si chiama <code>capoluoghi</code>, e quello di partenza resta com’era. Con <code>target=</code> si dice su quale foglio lavorare.</li>
+</ul>
+<p>Il comando lavora in due tempi: prima si preparano i tre fogli che servono (righe 2, 3 e 4 del comando), poi si fanno i tre passi della Figura&nbsp;1.</p>
+<div class="sourceCode" id="annotated-cell-1" style="background: #f1f3f5;"><pre class="sourceCode bash code-annotation-code code-with-copy code-annotated"><code class="sourceCode bash"><a class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="1" onclick="event.preventDefault();">1</a><span id="annotated-cell-1-1" class="code-annotation-target"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">mapshaper</span> comuni.geojson <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">\</span></span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="2" onclick="event.preventDefault();">2</a><span id="annotated-cell-1-2" class="code-annotation-target">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-filter</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'capoluogo'</span> + name=capoluoghi <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">\</span></span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="3" onclick="event.preventDefault();">3</a><span id="annotated-cell-1-3" class="code-annotation-target">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-dissolve</span> target=comuni + name=italia <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">\</span></span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="4" onclick="event.preventDefault();">4</a><span id="annotated-cell-1-4" class="code-annotation-target">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-filter</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'abitanti &lt;= 5000'</span> target=comuni + name=aree <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">\</span></span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="5" onclick="event.preventDefault();">5</a><span id="annotated-cell-1-5" class="code-annotation-target">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-buffer</span> 30km target=aree <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">\</span></span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="6" onclick="event.preventDefault();">6</a><span id="annotated-cell-1-6" class="code-annotation-target">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-clip</span> italia target=aree <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">\</span></span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="7" onclick="event.preventDefault();">7</a><span id="annotated-cell-1-7" class="code-annotation-target">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-erase</span> capoluoghi target=aree <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">\</span></span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="8" onclick="event.preventDefault();">8</a><span id="annotated-cell-1-8" class="code-annotation-target">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-o</span> aree.geojson target=aree</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div>
+<dl class="code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-1" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="1" data-code-annotation="1">Apre il file con i quattro comuni: è il foglio <code>comuni</code>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-1" data-target-annotation="2">2</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="2" data-code-annotation="2">Prende solo i capoluoghi, cioè B, e li mette nel foglio <code>capoluoghi</code>. Servirà alla riga 7.</span>
+</dd>
+<dt data-target-cell="annotated-cell-1" data-target-annotation="3">3</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="3" data-code-annotation="3">Torna a <code>comuni</code> e unisce tutti i poligoni in uno solo, cancellando i confini interni: è la sagoma della nostra Italia, nel foglio <code>italia</code>. Servirà alla riga 6.</span>
+</dd>
+<dt data-target-cell="annotated-cell-1" data-target-annotation="4">4</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="4" data-code-annotation="4">Torna ancora a <code>comuni</code>, prende quelli fino a 5.000 abitanti, cioè A e C, e li mette nel foglio <code>aree</code>. Da qui in poi si lavora solo su questo.</span>
+</dd>
+<dt data-target-cell="annotated-cell-1" data-target-annotation="5">5</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="5" data-code-annotation="5">Allarga A e C di 30 km (Figura&nbsp;1 (b)).</span>
+</dd>
+<dt data-target-cell="annotated-cell-1" data-target-annotation="6">6</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="6" data-code-annotation="6">Tiene solo quello che sta dentro <code>italia</code>, come con uno stampo per biscotti (Figura&nbsp;1 (c)).</span>
+</dd>
+<dt data-target-cell="annotated-cell-1" data-target-annotation="7">7</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="7" data-code-annotation="7">Fa il contrario: toglie quello che sta sotto <code>capoluoghi</code> (Figura&nbsp;1 (d)).</span>
+</dd>
+<dt data-target-cell="annotated-cell-1" data-target-annotation="8">8</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="8" data-code-annotation="8">Salva il foglio <code>aree</code> in un nuovo file.</span>
+</dd>
+</dl>
+<p>Ho provato questo comando anche con i confini veri dei comuni siciliani, con popolazioni inventate: 278 aree in meno di 4 secondi. Con tutta l’Italia insieme, più di 5.600 aree che si sovrappongono, il giorno di Natale dopo 7 minuti non aveva ancora finito. L’ho segnalato nella <a href="https://github.com/mbloch/mapshaper/issues/727">#727</a> e la mattina dopo c’era già una nuova versione, la 0.8.32: ora ci mette meno di un minuto.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Il difetto di <code>-erase</code>
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Ho rifatto la prova con i file che avevo allegato alla <em>issue</em> nel 2020. Fino alla versione 0.8.23 restava il 68% dell’area da cancellare, dalla 0.8.24 non resta nulla. Se usi <code>-erase</code>, conviene aggiornare.</p>
+</div>
+</div>
+</section>
+<section id="sec-divide" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="sec-divide">Tagliare con una linea</h2>
+<p>Dividere un’area lungo una strada, un fiume o un confine di progetto è un’operazione comune. Diventa meno comoda quando i poligoni sono <strong>sovrapposti</strong>, come le aree della mappa di Natale.</p>
+<p>Dalla versione 0.8.30 il comando <a href="https://mapshaper.org/docs/reference.html#-divide"><code>-divide</code></a>, che prima divideva soltanto linee, accetta anche i poligoni:</p>
+<div class="sourceCode" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">mapshaper</span> poligoni.geojson <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-divide</span> linea.geojson <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-o</span> divisi.geojson</span></code></pre></div>
+<div class="page-columns page-full">
+<div id="fig-divide" class="quarto-layout-panel page-columns page-full">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-divide-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca" class="page-columns page-full">
+<div class="quarto-layout-row column-page-right">
+<div class="quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-divide" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-divide-1" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Tre quadrilateri, uno blu, uno arancione e uno verde, che si sovrappongono in parte. Una linea rossa tratteggiata li attraversa tutti da sinistra a destra">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-divide-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/divide-prima.png" class="lightbox" data-gallery="fig-divide" title="Figura&nbsp;2&nbsp;(a): Tre poligoni sovrapposti e una linea"><img src="https://aborruso.github.io/posts/mapshaper-vecchie-issue-nuovi-comandi/images/divide-prima.png" class="img-fluid figure-img" data-ref-parent="fig-divide" alt="Tre quadrilateri, uno blu, uno arancione e uno verde, che si sovrappongono in parte. Una linea rossa tratteggiata li attraversa tutti da sinistra a destra"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-divide-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(a) Tre poligoni sovrapposti e una linea
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-divide" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-divide-2" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Gli stessi quadrilateri divisi in due lungo la linea, con i pezzi sopra e sotto allontanati fra loro. I pezzi si sovrappongono ancora come prima">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-divide-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/divide-dopo.png" class="lightbox" data-gallery="fig-divide" title="Figura&nbsp;2&nbsp;(b): Sei pezzi, due per ogni poligono"><img src="https://aborruso.github.io/posts/mapshaper-vecchie-issue-nuovi-comandi/images/divide-dopo.png" class="img-fluid figure-img" data-ref-parent="fig-divide" alt="Gli stessi quadrilateri divisi in due lungo la linea, con i pezzi sopra e sotto allontanati fra loro. I pezzi si sovrappongono ancora come prima"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-divide-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(b) Sei pezzi, due per ogni poligono
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-divide-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2: Il taglio con <code>-divide</code>. A destra i pezzi sono stati allontanati solo per renderli visibili
+</figcaption>
+</figure>
+</div>
+</div>
+<p>Ogni poligono viene tagliato per conto suo, quindi quelli sovrapposti restano sovrapposti, e ogni pezzo conserva gli attributi dell’originale. La linea deve attraversare tutto il poligono: se si ferma a metà, il poligono resta intero.</p>
+</section>
+<section id="sec-join" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="sec-join">Tenere solo quello che ha una corrispondenza</h2>
+<p>Ho i poligoni dei miei quattro comuni e una tabella con la percentuale di raccolta differenziata. Nella tabella però non ho i dati per tutti e quattro: mancano B e D (Tabella&nbsp;2). Voglio soltanto i comuni presenti nella tabella: in SQL è un <em>inner join</em>, che tiene solo le righe con una corrispondenza da entrambe le parti.</p>
+<div id="tbl-csv" class="w-auto quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-csv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabella&nbsp;2: <code>rifiuti.csv</code>: ci sono A e C, mancano B e D. Il codice X non corrisponde a nessuno dei quattro comuni
+</figcaption>
+<div aria-describedby="tbl-csv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="w-auto caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">cod</th>
+<th style="text-align: right;">percentuale</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">A</td>
+<td style="text-align: right;">62</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">C</td>
+<td style="text-align: right;">48</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">X</td>
+<td style="text-align: right;">70</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>L’abbinamento si fa sul <strong>codice del comune</strong>, il campo <code>cod</code>, che c’è sia nei poligoni sia nella tabella. In SQL si scrive così, e restano A e C:</p>
+<div class="sourceCode" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode sql code-with-copy"><code class="sourceCode sql"><span id="cb2-1"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">SELECT</span> comuni.<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span>, rifiuti.percentuale</span>
+<span id="cb2-2"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">FROM</span> comuni</span>
+<span id="cb2-3"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">INNER</span> <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">JOIN</span> rifiuti <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">ON</span> comuni.cod <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> rifiuti.cod;</span></code></pre></div>
+<p>Il <code>-join</code> di mapshaper, invece, di norma conserva tutti i poligoni, anche quelli senza corrispondenza: in SQL sarebbe un <code>LEFT JOIN</code>. Dalla versione 0.8.28 c’è l’opzione <code>output=</code>, per scegliere quali tenere:</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset">
+<ul class="nav nav-tabs"><li class="nav-item"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" aria-controls="tabset-1-1" aria-selected="true">Solo i comuni presenti nella tabella</a></li><li class="nav-item"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" aria-controls="tabset-1-2" aria-selected="false">Anche i comuni rimasti fuori</a></li></ul>
+<div class="tab-content">
+<div id="tabset-1-1" class="tab-pane active" aria-labelledby="tabset-1-1-tab">
+<div class="sourceCode" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">mapshaper</span> comuni.geojson <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">\</span></span>
+<span id="cb3-2">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-join</span> rifiuti.csv keys=cod,cod output=matched <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">\</span></span>
+<span id="cb3-3">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-o</span> con_dato.geojson</span></code></pre></div>
+</div>
+<div id="tabset-1-2" class="tab-pane" aria-labelledby="tabset-1-2-tab">
+<div class="sourceCode" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><span class="ex" style="color: null;
+background-color: null;
+font-style: inherit;">mapshaper</span> comuni.geojson <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">\</span></span>
+<span id="cb4-2">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-join</span> rifiuti.csv keys=cod,cod output=matched,unmatched <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">\</span></span>
+<span id="cb4-3">  <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">-o</span> output/ target=<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'*'</span> format=geojson</span></code></pre></div>
+<p>Nella cartella <code>output</code> ci saranno due file: <code>comuni.json</code>, con A e C, e <code>unmatched.json</code>, con B e D.</p>
+</div>
+</div>
+</div>
+<div class="page-columns page-full">
+<div id="fig-join" class="quarto-layout-panel page-columns page-full">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-join-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca" class="page-columns page-full">
+<div class="quarto-layout-row column-page-right">
+<div class="quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-join" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-join-1" class="quarto-float quarto-figure quarto-figure-center anchored" alt="I quattro comuni A, B, C e D, tutti in grigio">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-join-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/join-prima.png" class="lightbox" data-gallery="fig-join" title="Figura&nbsp;3&nbsp;(a): Tutti i comuni"><img src="https://aborruso.github.io/posts/mapshaper-vecchie-issue-nuovi-comandi/images/join-prima.png" class="img-fluid figure-img" data-ref-parent="fig-join" alt="I quattro comuni A, B, C e D, tutti in grigio"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-join-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(a) Tutti i comuni
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-join" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-join-2" class="quarto-float quarto-figure quarto-figure-center anchored" alt="I comuni A, con il 62%, e C, con il 48%, sono in blu. B e D sono vuoti, con il bordo tratteggiato e la scritta «senza dato»">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-join-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="images/join-dopo.png" class="lightbox" data-gallery="fig-join" title="Figura&nbsp;3&nbsp;(b): Il risultato del join"><img src="https://aborruso.github.io/posts/mapshaper-vecchie-issue-nuovi-comandi/images/join-dopo.png" class="img-fluid figure-img" data-ref-parent="fig-join" alt="I comuni A, con il 62%, e C, con il 48%, sono in blu. B e D sono vuoti, con il bordo tratteggiato e la scritta «senza dato»"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-join-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(b) Il risultato del <em>join</em>
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-join-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3: Con <code>output=matched</code> restano A e C. B e D si possono salvare a parte, con <code>unmatched</code>
+</figcaption>
+</figure>
+</div>
+</div>
+<p>L’elenco di cosa è rimasto fuori serve anche come controllo: dice subito se ci sono codici sbagliati o dati mancanti.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Prova tu
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Per rifare gli esempi servono mapshaper, dalla versione 0.8.32 in poi (<code>npm install -g mapshaper</code>), e questi file: <a href="dati/comuni.geojson"><code>comuni.geojson</code></a>, <a href="dati/poligoni.geojson"><code>poligoni.geojson</code></a>, <a href="dati/linea.geojson"><code>linea.geojson</code></a> e <a href="dati/rifiuti.csv"><code>rifiuti.csv</code></a>.</p>
+</div>
+</div>
+</section>
+<section id="perché-è-un-racconto-di-natale" class="level2">
+<h2 class="anchored" data-anchor-id="perché-è-un-racconto-di-natale">Perché è un racconto di Natale</h2>
+<p>La <em>issue</em> sull’<em>inner join</em> era ferma dal 2022, quando Matthew si chiedeva come chiamare l’opzione. Il 24 dicembre ho scritto come si poteva ottenere lo stesso risultato con i comandi già disponibili, aggiungendo che un’opzione dedicata mi sarebbe stata ancora utile. Poco più di un’ora dopo mi ha risposto che l’aveva aggiunta. Nella notte è arrivato anche <code>-divide</code>.</p>
+<p>Erano richieste di quasi sei anni fa. Una persona le ha rilette, ha risposto e ha scritto il codice. E ora quei comandi sono a disposizione di chiunque ne abbia bisogno.</p>
+<p>Per me è un racconto di Natale per questo, più che per le date. Qualcuno ha dedicato del tempo a leggere quello che aveva scritto un altro, gli ha risposto, e da lì si è ricominciato a parlare. Era andata così anche nel 2020, con Maurizio e Salvatore: ognuno con i suoi strumenti, attorno alla stessa mappa.</p>
+<p>Contesti come l’open source aiutano: le domande restano pubbliche, e si possono riprendere anche dopo anni. Ma serve sempre una persona che abbia voglia di farlo.</p>
+<p>Ed è una conversazione in cui si può entrare. Il giorno di Natale, mentre scrivevo questo post, ho segnalato la lentezza di <code>-buffer</code> e ho proposto <a href="https://github.com/mbloch/mapshaper/pull/726">una piccola correzione</a> al modo in cui mapshaper crea le cartelle di output. La mattina di Santo Stefano le ho trovate tutte e due nella nuova versione: la prima l’ha risolta Matthew, la seconda è la mia modifica, approvata. Mi sembra straordinario, e ora sono, con orgoglio, tra chi ha contribuito al codice di mapshaper.</p>
+<p>Grazie Matthew, e grazie ancora a Maurizio e Salvatore per quella mappa di Natale.</p>
+
+
+</section>
+
+<a onclick="window.scrollTo(0, 0); return false;" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Torna in cima</a> ]]></description>
+  <category>gis</category>
+  <category>cli</category>
+  <category>open source</category>
+  <guid>https://aborruso.github.io/posts/mapshaper-vecchie-issue-nuovi-comandi/</guid>
+  <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+  <media:content url="https://aborruso.github.io/posts/mapshaper-vecchie-issue-nuovi-comandi/cover.png" medium="image" type="image/png" height="76" width="144"/>
+</item>
 <item>
   <title>Miller ora si fa capire dagli agenti AI</title>
   <dc:creator>Andrea Borruso</dc:creator>
