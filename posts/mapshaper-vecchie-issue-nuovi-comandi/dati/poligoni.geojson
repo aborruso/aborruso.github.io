@@ -1,0 +1,5 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","properties":{"nome":"uno"},"geometry":{"type":"Polygon","coordinates":[[[12.58329,42.04862],[13.06742,42.02177],[13.1039,42.41863],[12.61944,42.37357],[12.58329,42.04862]]]}},
+{"type":"Feature","properties":{"nome":"due"},"geometry":{"type":"Polygon","coordinates":[[[12.89486,42.1268],[13.45204,42.09965],[13.41797,42.49545],[12.85728,42.52235],[12.89486,42.1268]]]}},
+{"type":"Feature","properties":{"nome":"tre"},"geometry":{"type":"Polygon","coordinates":[[[13.23744,41.98848],[13.74398,42.01316],[13.78471,42.40986],[13.25168,42.34894],[13.23744,41.98848]]]}}
+]}

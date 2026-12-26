@@ -1,0 +1,232 @@
+---
+title: "Vecchie issue, nuovi comandi: un racconto di Natale"
+description: "mapshaper, una mappa del 2020 e lo spirito delle issue passate"
+date: "2026-12-26"
+draft: false
+search: true
+categories:
+  - gis
+  - cli
+  - open source
+lightbox: true
+format:
+  html:
+    crossrefs-hover: false
+website:
+  twitter-card:
+    description: "mapshaper, una mappa del 2020 e lo spirito delle issue passate"
+    image: cover.png
+  open-graph:
+    description: "mapshaper, una mappa del 2020 e lo spirito delle issue passate"
+    image: cover.png
+image: cover.png
+image-alt: "Tre mappe in sequenza con quattro comuni di fantasia: -buffer allarga due comuni di 30 km, -clip taglia le aree sui confini, -erase toglie il capoluogo"
+---
+
+A dicembre del 2020 ho aperto alcune *issue* nel repository di [mapshaper](https://github.com/mbloch/mapshaper), un'applicazione open source per modificare dati geografici, nel browser e a riga di comando. Alla vigilia di Natale del 2026 mi sono arrivate le risposte.
+
+Il suo autore, un uomo, un mito, [Matthew Bloch](https://github.com/mbloch), in questi giorni sta riprendendo le vecchie segnalazioni: mentre scrivo, quelle chiuse dal 20 dicembre sono 98, aperte tra il 2013 e il 2025. E non si limita a rispondere: in diversi casi **la risposta è una nuova funzione**.
+
+Due di queste funzioni nascono anche da mie richieste. Le racconto qui, con piccoli esempi, perché mi sembrano comandi raffinati e utili per chi lavora con i GIS. E perché dietro c'è una storia di persone che si leggono e si rispondono, anche a distanza di anni.
+
+## Natale 2020: la mappa dei 30 chilometri
+
+Era il primo Natale della pandemia di COVID-19. Per limitare i contagi, in Italia il governo ridusse gli spostamenti durante le feste con il [decreto legge 172 del 18 dicembre 2020](https://www.gazzettaufficiale.it/eli/id/2020/12/18/20G00196/s), noto come "decreto di Natale".
+
+Per quattro giorni, il 28, 29 e 30 dicembre 2020 e il 4 gennaio 2021, la regola generale era di **non uscire dal proprio comune**, se non per lavoro, studio, salute o necessità. Un piccolo comune però può essere davvero piccolo, e per chi ci abitava era prevista un'eccezione.
+
+::: {.callout-note icon=false}
+## L'eccezione per i piccoli comuni
+
+- **Per chi**: le persone che partivano da un comune con **non più di 5.000 abitanti**.
+- **Fin dove**: a non più di **30 chilometri dai confini** del comune.
+- **Tranne**: i **capoluoghi di provincia**, cioè le città principali di ogni provincia, anche se più vicini di 30 chilometri.
+:::
+
+Scritta così sembra semplice. Ma quali posti erano, in pratica, a meno di 30 chilometri dal confine del proprio comune? Per saperlo serviva una mappa, diversa per ognuno dei circa 5.500 piccoli comuni italiani.
+
+Con [Maurizio Napolitano](https://github.com/napo) e [Salvatore Fiandaca](https://pigrecoinfinito.com/) la facemmo: è [ancora online](https://ondata.github.io/30cappa/) e la raccontammo in [un articolo](https://medium.com/tantotanto/il-decreto-di-natale-in-chilometri-8af38744a7d5). Ognuno con i suoi strumenti: Maurizio [con Python](https://github.com/ondata/30cappa/blob/main/script/conpython/README.md), Salvatore [con QGIS e SpatiaLite](https://pigrecoinfinito.com/2020/12/26/il-decreto-di-natale-in-chilometri/), io [a riga di comando](https://medium.com/tantotanto/lelaborazione-dei-dati-per-la-mappa-del-decreto-di-natale-in-chilometri-9b95e4dbc975).
+
+A me servirono quattro utility. In chiusura scrivevo:
+
+> Anche Mapshaper sarebbe stato adatto per processare la gran parte del flusso, ma sembra esserci un problema nella procedura di ritaglio di poligoni sovrapposti e con il comando erase.
+
+Da quel lavoro sono nate due *issue*: la [#455](https://github.com/mbloch/mapshaper/issues/455), su `-erase` che non cancellava tutto, e la [#457](https://github.com/mbloch/mapshaper/issues/457), su come tagliare con una linea dei poligoni sovrapposti. Un mese dopo ho aggiunto la [#460](https://github.com/mbloch/mapshaper/issues/460), sull'*inner join*.
+
+| *Issue* | Aperta | Cosa chiedevo | Com'è finita |
+|:--|:--|:--|:--|
+| [#455](https://github.com/mbloch/mapshaper/issues/455) | dicembre 2020 | cancellare del tutto un'area da un'altra | corretto dalla 0.8.24 |
+| [#457](https://github.com/mbloch/mapshaper/issues/457) | dicembre 2020 | tagliare con una linea poligoni sovrapposti | `-divide`, dalla 0.8.30 |
+| [#460](https://github.com/mbloch/mapshaper/issues/460) | gennaio 2021 | tenere solo i poligoni con una corrispondenza | `-join output=matched`, dalla 0.8.28 |
+
+: Le tre *issue* e la versione di mapshaper in cui hanno trovato risposta {#tbl-issue tbl-colwidths="[12,18,40,30]"}
+
+## Natale 2026: la stessa mappa, con un solo comando {#sec-mappa}
+
+La domanda a cui rispondere era questa: **se abito in un piccolo comune, fin dove posso arrivare?**
+
+Per disegnare la risposta su una mappa bisogna partire dal confine del comune e:
+
+1. **allargarlo di 30 chilometri** in tutte le direzioni. Nei GIS questa fascia si chiama *buffer*;
+2. **togliere quello che sta fuori dall'Italia**, cioè il mare e gli altri Stati, perché l'area allargata non si ferma da sola al confine;
+3. **togliere i capoluoghi di provincia**, dove non si poteva andare. Nell'area resta un buco, o un bordo rientrante, con la loro forma.
+
+Va fatto per ogni piccolo comune, e ognuno ha la sua area. Quelle di due comuni vicini in parte **si sovrappongono**, e devono restare separate: chi abita nel primo deve vedere la sua, non quella del secondo. È qui che nel 2020, con mapshaper, mi ero fermato.
+
+Riproviamoci in piccolo, con un'Italia di fantasia fatta di quattro comuni (@fig-passi-1):
+
+- **A** e **C** sono i piccoli comuni, sotto i 5.000 abitanti: vogliamo sapere fin dove può arrivare chi ci abita;
+- **B**, in mezzo, è il capoluogo di provincia: non ci si può andare;
+- **D**, in alto, ha 20.000 abitanti: è troppo grande per l'eccezione, quindi da lì non si può partire, ma ci si può arrivare.
+
+Nelle figure l'area di A è in blu, quella di C in arancione. Dove i due colori si mescolano, le aree si sovrappongono.
+
+:::: {.column-page-right}
+::: {#fig-passi layout="[[1,1],[1,1]]"}
+
+![I comuni di partenza](images/passo-1-comuni.png){#fig-passi-1 fig-alt="Quattro comuni confinanti: in basso, da sinistra, A con 3.000 abitanti, B capoluogo e C con 4.500 abitanti; in alto D, con 20.000 abitanti, che confina con tutti e tre"}
+
+![`-buffer`: 30 km attorno ad A e C](images/passo-2-buffer.png){#fig-passi-2 fig-alt="Due aree dai bordi arrotondati attorno ad A e C, che escono dai confini dei quattro comuni e si sovrappongono al centro, sopra il capoluogo B"}
+
+![`-clip`: solo dentro i confini nazionali](images/passo-3-clip.png){#fig-passi-3 fig-alt="Le stesse due aree, ora tagliate lungo il confine esterno dei quattro comuni; coprono ancora il capoluogo B"}
+
+![`-erase`: via il capoluogo](images/passo-4-erase.png){#fig-passi-4 fig-alt="Le due aree dopo aver tolto il capoluogo B, che ora è libero; continuano a sovrapporsi nella parte del comune D sopra B"}
+
+I tre passi, a partire dai quattro comuni. In blu dove può andare chi abita in A, in arancione chi abita in C
+:::
+::::
+
+Nel 2020 il *buffer* lo avevo fatto con `ogr2ogr` e la sottrazione dei capoluoghi con SpatiaLite. Oggi basta mapshaper, con un comando che a prima vista può spaventare. Conviene leggerlo come una **ricetta**: si parte da un file, si fa un'operazione per riga, e ogni riga lavora su quello che hanno preparato le precedenti.
+
+Servono due idee:
+
+- **i *layer***. Sono come fogli trasparenti impilati uno sull'altro, ognuno con i suoi poligoni e il suo nome. All'inizio ce n'è uno solo, `comuni`, che prende il nome dal file. Gli altri li creiamo noi;
+- **il `+` e `target=`**. Di norma un'operazione modifica il foglio su cui lavora. Con `+ name=capoluoghi` il risultato va invece su un foglio nuovo, che si chiama `capoluoghi`, e quello di partenza resta com'era. Con `target=` si dice su quale foglio lavorare.
+
+Il comando lavora in due tempi: prima si preparano i tre fogli che servono (righe 2, 3 e 4 del comando), poi si fanno i tre passi della @fig-passi.
+
+```bash
+mapshaper comuni.geojson \ # <1>
+  -filter 'capoluogo' + name=capoluoghi \ # <2>
+  -dissolve target=comuni + name=italia \ # <3>
+  -filter 'abitanti <= 5000' target=comuni + name=aree \ # <4>
+  -buffer 30km target=aree \ # <5>
+  -clip italia target=aree \ # <6>
+  -erase capoluoghi target=aree \ # <7>
+  -o aree.geojson target=aree # <8>
+```
+
+1. Apre il file con i quattro comuni: è il foglio `comuni`.
+2. Prende solo i capoluoghi, cioè B, e li mette nel foglio `capoluoghi`. Servirà alla riga 7.
+3. Torna a `comuni` e unisce tutti i poligoni in uno solo, cancellando i confini interni: è la sagoma della nostra Italia, nel foglio `italia`. Servirà alla riga 6.
+4. Torna ancora a `comuni`, prende quelli fino a 5.000 abitanti, cioè A e C, e li mette nel foglio `aree`. Da qui in poi si lavora solo su questo.
+5. Allarga A e C di 30 km (@fig-passi-2).
+6. Tiene solo quello che sta dentro `italia`, come con uno stampo per biscotti (@fig-passi-3).
+7. Fa il contrario: toglie quello che sta sotto `capoluoghi` (@fig-passi-4).
+8. Salva il foglio `aree` in un nuovo file.
+
+Ho provato questo comando anche con i confini veri dei comuni siciliani, con popolazioni inventate: 278 aree in meno di 4 secondi. Con tutta l'Italia insieme, più di 5.600 aree che si sovrappongono, il giorno di Natale dopo 7 minuti non aveva ancora finito. L'ho segnalato nella [#727](https://github.com/mbloch/mapshaper/issues/727) e la mattina dopo c'era già una nuova versione, la 0.8.32: ora ci mette meno di un minuto.
+
+::: {.callout-note}
+## Il difetto di `-erase`
+Ho rifatto la prova con i file che avevo allegato alla *issue* nel 2020. Fino alla versione 0.8.23 restava il 68% dell'area da cancellare, dalla 0.8.24 non resta nulla. Se usi `-erase`, conviene aggiornare.
+:::
+
+## Tagliare con una linea {#sec-divide}
+
+Dividere un'area lungo una strada, un fiume o un confine di progetto è un'operazione comune. Diventa meno comoda quando i poligoni sono **sovrapposti**, come le aree della mappa di Natale.
+
+Dalla versione 0.8.30 il comando [`-divide`](https://mapshaper.org/docs/reference.html#-divide), che prima divideva soltanto linee, accetta anche i poligoni:
+
+```bash
+mapshaper poligoni.geojson -divide linea.geojson -o divisi.geojson
+```
+
+:::: {.column-page-right}
+::: {#fig-divide layout-ncol=2}
+
+![Tre poligoni sovrapposti e una linea](images/divide-prima.png){#fig-divide-1 fig-alt="Tre quadrilateri, uno blu, uno arancione e uno verde, che si sovrappongono in parte. Una linea rossa tratteggiata li attraversa tutti da sinistra a destra"}
+
+![Sei pezzi, due per ogni poligono](images/divide-dopo.png){#fig-divide-2 fig-alt="Gli stessi quadrilateri divisi in due lungo la linea, con i pezzi sopra e sotto allontanati fra loro. I pezzi si sovrappongono ancora come prima"}
+
+Il taglio con `-divide`. A destra i pezzi sono stati allontanati solo per renderli visibili
+:::
+::::
+
+Ogni poligono viene tagliato per conto suo, quindi quelli sovrapposti restano sovrapposti, e ogni pezzo conserva gli attributi dell'originale. La linea deve attraversare tutto il poligono: se si ferma a metà, il poligono resta intero.
+
+## Tenere solo quello che ha una corrispondenza {#sec-join}
+
+Ho i poligoni dei miei quattro comuni e una tabella con la percentuale di raccolta differenziata. Nella tabella però non ho i dati per tutti e quattro: mancano B e D (@tbl-csv). Voglio soltanto i comuni presenti nella tabella: in SQL è un *inner join*, che tiene solo le righe con una corrispondenza da entrambe le parti.
+
+| cod | percentuale |
+|:--|--:|
+| A | 62 |
+| C | 48 |
+| X | 70 |
+
+: `rifiuti.csv`: ci sono A e C, mancano B e D. Il codice X non corrisponde a nessuno dei quattro comuni {#tbl-csv .w-auto}
+
+L'abbinamento si fa sul **codice del comune**, il campo `cod`, che c'è sia nei poligoni sia nella tabella. In SQL si scrive così, e restano A e C:
+
+```sql
+SELECT comuni.*, rifiuti.percentuale
+FROM comuni
+INNER JOIN rifiuti ON comuni.cod = rifiuti.cod;
+```
+
+Il `-join` di mapshaper, invece, di norma conserva tutti i poligoni, anche quelli senza corrispondenza: in SQL sarebbe un `LEFT JOIN`. Dalla versione 0.8.28 c'è l'opzione `output=`, per scegliere quali tenere:
+
+::: {.panel-tabset}
+
+## Solo i comuni presenti nella tabella
+
+```bash
+mapshaper comuni.geojson \
+  -join rifiuti.csv keys=cod,cod output=matched \
+  -o con_dato.geojson
+```
+
+## Anche i comuni rimasti fuori
+
+```bash
+mapshaper comuni.geojson \
+  -join rifiuti.csv keys=cod,cod output=matched,unmatched \
+  -o output/ target='*' format=geojson
+```
+
+Nella cartella `output` ci saranno due file: `comuni.json`, con A e C, e `unmatched.json`, con B e D.
+
+:::
+
+:::: {.column-page-right}
+::: {#fig-join layout-ncol=2}
+
+![Tutti i comuni](images/join-prima.png){#fig-join-1 fig-alt="I quattro comuni A, B, C e D, tutti in grigio"}
+
+![Il risultato del *join*](images/join-dopo.png){#fig-join-2 fig-alt="I comuni A, con il 62%, e C, con il 48%, sono in blu. B e D sono vuoti, con il bordo tratteggiato e la scritta «senza dato»"}
+
+Con `output=matched` restano A e C. B e D si possono salvare a parte, con `unmatched`
+:::
+::::
+
+L'elenco di cosa è rimasto fuori serve anche come controllo: dice subito se ci sono codici sbagliati o dati mancanti.
+
+::: {.callout-tip}
+## Prova tu
+Per rifare gli esempi servono mapshaper, dalla versione 0.8.32 in poi (`npm install -g mapshaper`), e questi file: [`comuni.geojson`](dati/comuni.geojson), [`poligoni.geojson`](dati/poligoni.geojson), [`linea.geojson`](dati/linea.geojson) e [`rifiuti.csv`](dati/rifiuti.csv).
+:::
+
+## Perché è un racconto di Natale
+
+La *issue* sull'*inner join* era ferma dal 2022, quando Matthew si chiedeva come chiamare l'opzione. Il 24 dicembre ho scritto come si poteva ottenere lo stesso risultato con i comandi già disponibili, aggiungendo che un'opzione dedicata mi sarebbe stata ancora utile. Poco più di un'ora dopo mi ha risposto che l'aveva aggiunta. Nella notte è arrivato anche `-divide`.
+
+Erano richieste di quasi sei anni fa. Una persona le ha rilette, ha risposto e ha scritto il codice. E ora quei comandi sono a disposizione di chiunque ne abbia bisogno.
+
+Per me è un racconto di Natale per questo, più che per le date. Qualcuno ha dedicato del tempo a leggere quello che aveva scritto un altro, gli ha risposto, e da lì si è ricominciato a parlare. Era andata così anche nel 2020, con Maurizio e Salvatore: ognuno con i suoi strumenti, attorno alla stessa mappa.
+
+Contesti come l'open source aiutano: le domande restano pubbliche, e si possono riprendere anche dopo anni. Ma serve sempre una persona che abbia voglia di farlo.
+
+Ed è una conversazione in cui si può entrare. Il giorno di Natale, mentre scrivevo questo post, ho segnalato la lentezza di `-buffer` e ho proposto [una piccola correzione](https://github.com/mbloch/mapshaper/pull/726) al modo in cui mapshaper crea le cartelle di output. La mattina di Santo Stefano le ho trovate tutte e due nella nuova versione: la prima l'ha risolta Matthew, la seconda è la mia modifica, approvata. Mi sembra straordinario, e ora sono, con orgoglio, tra chi ha contribuito al codice di mapshaper.
+
+Grazie Matthew, e grazie ancora a Maurizio e Salvatore per quella mappa di Natale.

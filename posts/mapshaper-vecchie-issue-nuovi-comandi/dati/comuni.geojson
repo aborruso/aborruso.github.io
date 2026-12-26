@@ -1,0 +1,6 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","properties":{"cod":"A","abitanti":3000,"capoluogo":false},"geometry":{"type":"Polygon","coordinates":[[[12.52519,42.29953],[12.58601,41.97663],[13.04548,41.94935],[13.05919,42.29181],[12.52519,42.29953]]]}},
+{"type":"Feature","properties":{"cod":"B","abitanti":90000,"capoluogo":true},"geometry":{"type":"Polygon","coordinates":[[[13.04548,41.94935],[13.49044,42.0101],[13.47058,42.33406],[13.05919,42.29181],[13.04548,41.94935]]]}},
+{"type":"Feature","properties":{"cod":"C","abitanti":4500,"capoluogo":false},"geometry":{"type":"Polygon","coordinates":[[[13.49044,42.0101],[13.93778,41.97909],[13.98029,42.33972],[13.47058,42.33406],[13.49044,42.0101]]]}},
+{"type":"Feature","properties":{"cod":"D","abitanti":20000,"capoluogo":false},"geometry":{"type":"Polygon","coordinates":[[[12.52519,42.29953],[13.05919,42.29181],[13.47058,42.33406],[13.98029,42.33972],[13.9018,42.66321],[13.4125,42.7115],[12.9499,42.66813],[12.52458,42.62371],[12.52519,42.29953]]]}}
+]}
